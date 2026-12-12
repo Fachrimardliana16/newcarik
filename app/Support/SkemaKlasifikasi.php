@@ -32,14 +32,15 @@ class SkemaKlasifikasi
      * @var array<string, array{kode: string, nama: string, keterangan: string}>
      */
     public const FUNGSI = [
-        'HK' => ['kode' => 'HK/000', 'nama' => 'Hukum / Umum', 'keterangan' => 'Peraturan, keputusan, perjanjian, surat kuasa'],
-        'PR' => ['kode' => 'PR/050', 'nama' => 'Perencanaan', 'keterangan' => 'Rencana kerja, program, evaluasi kinerja'],
-        'OT' => ['kode' => 'OT/060', 'nama' => 'Organisasi & Tata Laksana', 'keterangan' => 'Struktur, uraian tugas, SOP, ketatalaksanaan'],
-        'PL' => ['kode' => 'PL/020', 'nama' => 'Perlengkapan / Aset', 'keterangan' => 'Pengadaan, inventaris, pemeliharaan aset'],
-        'HM' => ['kode' => 'HM/480', 'nama' => 'Hubungan Masyarakat', 'keterangan' => 'Publikasi, dokumentasi, hubungan eksternal'],
-        'PW' => ['kode' => 'PW/700', 'nama' => 'Pengawasan', 'keterangan' => 'Audit, pemeriksaan, pengawasan internal'],
-        'KP' => ['kode' => 'KP/800', 'nama' => 'Kepegawaian', 'keterangan' => 'Kepegawaian, mutasi, cuti, penilaian kinerja'],
-        'KU' => ['kode' => 'KU/900', 'nama' => 'Keuangan', 'keterangan' => 'Anggaran, pembukuan, pertanggungjawaban keuangan'],
+        '000' => ['kode' => '000', 'nama' => 'Umum / Hukum / Perlengkapan / Perencanaan / Ortala',
+                  'keterangan' => 'Fasilitatif — penunjang'],
+        '400' => ['kode' => '400', 'nama' => 'Kemasyarakatan / Hubungan Masyarakat',
+                  'keterangan' => 'Fasilitatif — penunjang'],
+        '700' => ['kode' => '700', 'nama' => 'Pengawasan', 'keterangan' => 'Fasilitatif — penunjang'],
+        '800' => ['kode' => '800', 'nama' => 'Kepegawaian', 'keterangan' => 'Fasilitatif — penunjang'],
+        '900' => ['kode' => '900', 'nama' => 'Keuangan', 'keterangan' => 'Fasilitatif — penunjang'],
+        '690' => ['kode' => '690', 'nama' => 'Air Minum / PDAM', 'keterangan' => 'Substantif — tugas pokok'],
+        '500' => ['kode' => '500', 'nama' => 'Perekonomian', 'keterangan' => 'Substantif — tugas pokok'],
     ];
 
     /**
