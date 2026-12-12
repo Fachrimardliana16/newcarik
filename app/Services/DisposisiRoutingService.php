@@ -26,6 +26,15 @@ use Illuminate\Support\Collection;
  *   direktur     -> anyone
  *   admin / super_admin -> anyone
  *
+ * ALUR SURAT MASUK
+ * -----------------
+ *   sekretaris meregister surat  ->  menyerahkan ke direktur  ->  direktur
+ *   mendisposisikan ke kepala bagian / kepala cabang / kepala unit  ->
+ *   pimpinan unit menurunkan ke kepala sub bagian / kepala seksi.
+ *
+ * Tidak ada satu pun jalur yang melompat langsung ke staff pelaksana:
+ * direktur dan sekretaris selalu turun lewat pimpinan unit lebih dulu.
+ *
  * THE SECRETARY IS A GATEKEEPER
  * -----------------------------
  * Kesekretariatan dan Kearsipan is an ordinary sub-department of Bagian Umum, but
@@ -57,6 +66,27 @@ class DisposisiRoutingService
     private const GLOBAL_ROUTER_ROLES = ['direktur', 'sekretaris', 'super_admin', 'admin'];
 
     /**
+     * Peran yang boleh menerima disposisi LANGSUNG dari direktur/sekretaris.
+     *
+     * Direktur dan sekretaris tidak melompat ke pelaksana: disposisi turun ke
+     * kepala bagian / kepala cabang / kepala unit lebih dulu, dan pimpinan unit
+     * itulah yang meneruskan ke jenjang di bawahnya.
+     */
+    private const PENERIMA_DARI_PUNCAK = [
+        'kepala_bagian', 'kepala_cabang', 'kepala_unit', 'kepala_seksi',
+    ];
+
+    /**
+     * Peran yang boleh menerima disposisi dari kepala bagian / kepala cabang.
+     *
+     * Kepala unit tidak boleh menembak staff langsung; ia menurunkan disposisi
+     * ke kepala sub bagian / kepala seksi.
+     */
+    private const PENERIMA_DARI_PIMPINAN_UNIT = [
+        'kepala_sub_bagian', 'kepala_seksi',
+    ];
+
+    /**
      * Users in $from's unit that $from may send to.
      *
      * @return Collection<int, User>
@@ -69,13 +99,29 @@ class DisposisiRoutingService
 
         $fromUnit = $from->unit;
 
-        if ($from->hasAnyRole(self::GLOBAL_ROUTER_ROLES)) {
-            // The director, the secretary and the admin accounts are not inside a
-            // department chain; they may route to anyone who can act on a letter.
+        // Direktur TIDAK melompat ke staff: disposisinya turun ke kepala
+        // bagian / kepala cabang / kepala unit lebih dulu.
+        if ($from->hasRole('direktur')) {
+            return $this->penerimaPeran(self::PENERIMA_DARI_PUNCAK, $from);
+        }
+
+        // Sekretaris meregister surat lalu MENYERAHKANNYA ke direktur; direktur
+        // yang mendisposisikan. Karena itu sekretaris boleh menuju direktur,
+        // serta menyalurkan ke pimpinan unit — tetapi tidak pernah ke staff.
+        if ($from->hasRole('sekretaris')) {
+            return $this->penerimaPeran(
+                array_merge(self::PENERIMA_DARI_PUNCAK, ['direktur']),
+                $from
+            );
+        }
+
+        // Akun sistem (admin/super admin) memang mengelola data, bukan pelaku
+        // alur, sehingga tidak dibatasi.
+        if ($from->hasAnyRole(['super_admin', 'admin'])) {
             return $this->activeUsers()->get();
         }
 
-        return $this->recipientsForRole($this->effectiveRole($from), $fromUnit)
+        return $this->recipientsForRole($this->effectiveRole($from), $fromUnit, $from)
             ->unique('id')
             ->values();
     }
@@ -83,22 +129,30 @@ class DisposisiRoutingService
     /**
      * @return Collection<int, User>
      */
-    private function recipientsForRole(string $role, Unit $unit): Collection
+    private function recipientsForRole(string $role, Unit $unit, ?User $from = null): Collection
     {
-        // A branch head is the only leader inside a branch, so the branch's
-        // internal recipients are its own staff regardless of their role.
-        if ($unit->isBranch()) {
-            return $this->recipientsWithinUnit($unit)->merge($this->secretaries());
-        }
-
         return match ($role) {
-            'kepala_cabang' => $this->recipientsWithinUnit($unit)->merge($this->secretaries()),
+            // Kepala cabang & kepala bagian menurunkan disposisi ke kepala sub
+            // bagian / kepala seksi, atau menyerahkannya ke pimpinan setingkat.
+            // Mereka TIDAK menembak staff langsung.
+            // Kepala cabang hanya menurunkan disposisi DI DALAM cabangnya
+            // (kepala sub bagian / kepala seksi), atau naik ke sekretaris.
+            // Tidak menembus ke departemen lain maupun ke cabang lain.
+            'kepala_cabang' => $this->penerimaPeranDiUnit(
+                self::PENERIMA_DARI_PIMPINAN_UNIT, $unit, $from
+            )->merge($this->secretaries()),
 
-            'kepala_sub_bagian' => $this->recipientsWithinUnit($unit)
-                ->merge($this->departmentHeadOf($unit))
+            // Kepala bagian menurunkan disposisi ke kepala sub bagian / kepala
+            // seksi DI DEPARTEMENNYA SENDIRI. Untuk departemen lain, naskah
+            // diserahkan ke pimpinan setingkat agar departemen penerima yang
+            // memutuskan. Tidak pernah langsung ke staff.
+            'kepala_bagian' => $this->penerimaPeranDiDepartemen(
+                self::PENERIMA_DARI_PIMPINAN_UNIT, $unit, $from
+            )->merge($this->penerimaPeran(['kepala_bagian'], $from))
                 ->merge($this->secretaries()),
 
-            'kepala_bagian' => $this->recipientsForDepartmentHead($unit)
+            'kepala_sub_bagian', 'kepala_seksi' => $this->recipientsWithinUnit($unit)
+                ->merge($this->departmentHeadOf($unit))
                 ->merge($this->secretaries()),
 
             'staff' => $this->recipientsWithinUnit($unit),
@@ -112,6 +166,57 @@ class DisposisiRoutingService
      *
      * @return Collection<int, User>
      */
+    /**
+     * Pengguna aktif yang memegang salah satu peran tertentu.
+     *
+     * @param  array<int, string>  $peran
+     * @return Collection<int, User>
+     */
+    private function penerimaPeran(array $peran, ?User $kecuali = null): Collection
+    {
+        return $this->activeUsers()
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', $peran))
+            ->when($kecuali, fn ($q) => $q->whereKeyNot($kecuali->id))
+            ->get();
+    }
+
+    /**
+     * Penerima peran tertentu yang berada DI UNIT yang sama.
+     *
+     * @param  array<int, string>  $peran
+     * @return Collection<int, User>
+     */
+    private function penerimaPeranDiUnit(array $peran, Unit $unit, ?User $kecuali = null): Collection
+    {
+        return $this->activeUsers()
+            ->where('unit_id', $unit->id)
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', $peran))
+            ->when($kecuali, fn ($q) => $q->whereKeyNot($kecuali->id))
+            ->get();
+    }
+
+    /**
+     * Penerima peran tertentu di dalam SATU departemen (termasuk sub bagiannya).
+     *
+     * @param  array<int, string>  $peran
+     * @return Collection<int, User>
+     */
+    private function penerimaPeranDiDepartemen(array $peran, Unit $unit, ?User $kecuali = null): Collection
+    {
+        $departemen = $unit->department() ?? $unit;
+
+        $unitIds = $departemen->children()
+            ->pluck('id')
+            ->push($departemen->id)
+            ->all();
+
+        return $this->activeUsers()
+            ->whereIn('unit_id', $unitIds)
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', $peran))
+            ->when($kecuali, fn ($q) => $q->whereKeyNot($kecuali->id))
+            ->get();
+    }
+
     private function recipientsWithinUnit(Unit $unit): Collection
     {
         return $this->activeUsers()

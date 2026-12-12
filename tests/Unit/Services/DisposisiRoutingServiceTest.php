@@ -128,9 +128,13 @@ class DisposisiRoutingServiceTest extends TestCase
             );
         }
 
-        // The two exceptions, stated explicitly so the intent is on record.
+        // Yang dikecualikan: sekretaris (menyerahkan surat hasil register ke
+        // direktur) dan direktur lain (serah terima setingkat).
         $this->assertTrue($this->routing->canRouteTo($this->secretary(), $this->director()));
-        $this->assertTrue($this->routing->canRouteTo($this->director(), $this->otherDirector()));
+        $this->assertFalse(
+            $this->routing->canRouteTo($this->director(), $this->otherDirector()),
+            'direktur turun ke pimpinan unit, bukan ke direktur lain'
+        );
     }
 
     /** @test */
@@ -214,14 +218,17 @@ class DisposisiRoutingServiceTest extends TestCase
     }
 
     /** @test */
-    public function test_a_department_head_cannot_reach_another_departments_staff_or_heads()
+    public function test_a_department_head_routes_to_sub_department_heads_only()
     {
         $kabag = $this->user('DEPT-KEUANGAN');
 
-        // Cross-department traffic goes through the receiving head, so the new
-        // department owns the decision.
+        // Lintas departemen diserahkan ke pimpinan departemen penerima, bukan
+        // menembus ke kepala sub bagian atau staff departemen lain.
         $this->assertFalse($this->routing->canRouteTo($kabag, $this->user('SUB-TEKNIK-PRODUKSI')));
         $this->assertFalse($this->routing->canRouteTo($kabag, $this->staffIn('SUB-TEKNIK-PRODUKSI')));
+
+        // Yang diperbolehkan: pimpinan setingkat (serah terima antar bagian).
+        $this->assertTrue($this->routing->canRouteTo($kabag, $this->user('DEPT-TEKNIK')));
     }
 
     /** @test */
@@ -291,7 +298,12 @@ class DisposisiRoutingServiceTest extends TestCase
         // to be selected by role — an unfiltered lookup could return either.
         $cabangHead = $this->userInUnitWithRole('CAB-KOTA', 'kepala_cabang');
 
-        $this->assertTrue($this->routing->canRouteTo($cabangHead, $this->staffIn('CAB-KOTA')));
+        // Aturan: kepala cabang TIDAK menembak staff langsung; disposisinya turun
+        // ke kepala sub bagian / kepala seksi, atau naik ke sekretaris.
+        $this->assertFalse(
+            $this->routing->canRouteTo($cabangHead, $this->staffIn('CAB-KOTA')),
+            'kepala cabang tidak boleh langsung ke staff'
+        );
         $this->assertTrue($this->routing->canRouteTo($cabangHead, $this->secretary()));
 
         $this->assertFalse($this->routing->canRouteTo($cabangHead, $this->user('DEPT-TEKNIK')));
@@ -330,13 +342,20 @@ class DisposisiRoutingServiceTest extends TestCase
     }
 
     /** @test */
-    public function test_a_director_may_route_to_anyone()
+    public function test_a_director_only_routes_down_to_unit_leaders()
     {
+        // Aturan: direktur TIDAK melompat ke staff pelaksana. Disposisinya turun
+        // ke kepala bagian / kepala cabang lebih dulu, yang lalu meneruskan.
         $direktur = $this->director();
 
         $this->assertTrue($this->routing->canRouteTo($direktur, $this->user('DEPT-SPI')));
         $this->assertTrue($this->routing->canRouteTo($direktur, $this->user('CAB-KOTA')));
-        $this->assertTrue($this->routing->canRouteTo($direktur, $this->secretary()));
+
+        // Kepala sub bagian tidak menerima langsung dari direktur: harus lewat
+        // kepala bagian departemennya.
+        $this->assertFalse(
+            $this->routing->canRouteTo($direktur, $this->user('SUB-TEKNIK-PRODUKSI'))
+        );
     }
 
     // ==================================================================

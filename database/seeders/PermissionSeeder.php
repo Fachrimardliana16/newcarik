@@ -125,6 +125,8 @@ class PermissionSeeder extends Seeder
             'splaner', 'notulensi', 'tembusan',
         ],
         'direktur' => [
+            // Direktur mendisposisikan surat masuk — termasuk membuat disposisi
+            // baru — jadi aksi create/update harus ada, bukan hanya view.
             'surat::masuk', 'surat::keluar', 'disposisi', 'nota::dinas', 'review::surat',
             'splaner', 'notulensi',
         ],
@@ -150,7 +152,8 @@ class PermissionSeeder extends Seeder
         'admin' => ['view', 'view_any', 'create', 'update', 'restore', 'restore_any', 'replicate', 'reorder', 'delete', 'delete_any', 'force_delete', 'force_delete_any'],
         'kepala_bagian' => ['view', 'view_any', 'create', 'update'],
         'kepala_sub_bagian' => ['view', 'view_any', 'create', 'update'],
-        'direktur' => ['view', 'view_any', 'update'],
+        // Direktur mendisposisikan: butuh create, bukan sekadar view/update.
+        'direktur' => ['view', 'view_any', 'create', 'update'],
         'staff' => ['view', 'view_any', 'create', 'update'],
     ];
 
