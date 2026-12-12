@@ -1,0 +1,178 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+    scroll-behavior: smooth;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+@layer components {
+    /* ==========================================================================
+       Sidebar: tab aktif menyatu ke dinding kanvas (gaya Rubick)
+       ========================================================================== */
+    .rb-nav {
+        padding-right: 0;
+    }
+
+    .rb-item {
+        position: relative;
+    }
+
+    .rb-item.is-active {
+        background: #F1F5F9;
+        color: #1E40AF;
+        border-radius: 9999px 0 0 9999px;
+    }
+
+    .rb-item.is-active::before,
+    .rb-item.is-active::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        width: 20px;
+        height: 20px;
+        background: transparent;
+        pointer-events: none;
+    }
+
+    .rb-item.is-active::before {
+        top: -20px;
+        border-bottom-right-radius: 20px;
+        box-shadow: 8px 8px 0 8px #F1F5F9;
+    }
+
+    .rb-item.is-active::after {
+        bottom: -20px;
+        border-top-right-radius: 20px;
+        box-shadow: 8px -8px 0 8px #F1F5F9;
+    }
+
+    /* ==========================================================================
+       Kontrol form
+       ========================================================================== */
+    .rb-form label {
+        display: block;
+        margin-bottom: .375rem;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: #64748B;
+    }
+
+    .rb-input,
+    .rb-select,
+    .rb-textarea {
+        width: 100%;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        background: #FFFFFF;
+        padding: 10px 14px;
+        font-size: 14px;
+        color: #0F172A;
+        line-height: 1.45;
+        min-height: 44px;
+        transition: border-color .15s, box-shadow .15s;
+    }
+
+    .rb-textarea {
+        min-height: 96px;
+        resize: vertical;
+    }
+
+    .rb-input::placeholder,
+    .rb-textarea::placeholder {
+        color: #94A3B8;
+    }
+
+    .rb-input:hover,
+    .rb-select:hover,
+    .rb-textarea:hover {
+        border-color: #CBD5E1;
+    }
+
+    .rb-input:focus,
+    .rb-select:focus,
+    .rb-textarea:focus {
+        outline: none;
+        border-color: #1E40AF;
+        box-shadow: 0 0 0 3px rgb(30 64 175 / .12);
+    }
+
+    .rb-select {
+        appearance: none;
+        padding-right: 38px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m6 8 4 4 4-4' stroke='%2364748B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 16px;
+    }
+
+    .rb-file {
+        width: 100%;
+        border: 1.5px dashed #CBD5E1;
+        border-radius: 10px;
+        background: #F8FAFC;
+        padding: 14px;
+        font-size: 13px;
+        color: #475569;
+        cursor: pointer;
+        min-height: 44px;
+    }
+
+    .rb-file:hover {
+        border-color: #1E40AF;
+        background: #F1F5F9;
+    }
+
+    .rb-help {
+        margin-top: .375rem;
+        font-size: 11px;
+        color: #94A3B8;
+    }
+
+    .rb-error {
+        margin-top: .375rem;
+        font-size: 11px;
+        font-weight: 600;
+        color: #E11D48;
+    }
+
+    /* ==========================================================================
+       Tabel konvensional
+       ========================================================================== */
+    .rb-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .rb-table thead th {
+        background: #F8FAFC;
+        border-bottom: 1px solid #E2E8F0;
+        padding: 10px 16px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: #64748B;
+        white-space: nowrap;
+    }
+
+    .rb-table tbody td {
+        border-bottom: 1px solid #F1F5F9;
+        padding: 12px 16px;
+        vertical-align: middle;
+    }
+
+    .rb-table tbody tr:hover td {
+        background: #F8FAFC;
+    }
+
+    .rb-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+}

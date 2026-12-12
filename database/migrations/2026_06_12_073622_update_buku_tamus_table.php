@@ -1,0 +1,31 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('buku_tamus', function (Blueprint $table) {
+            $table->string('foto')->nullable();
+            $table->string('nama_tujuan')->nullable();
+            $table->foreignId('tujuan_user_id')->nullable()->change();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('buku_tamus', function (Blueprint $table) {
+            $table->dropColumn(['foto', 'nama_tujuan']);
+            $table->foreignId('tujuan_user_id')->nullable(false)->change();
+        });
+    }
+};
