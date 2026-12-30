@@ -80,18 +80,13 @@ class UserSeeder extends Seeder
             $this->createUser("Staf Cabang $i", "staff$i", "staff$i@mail.com", 'staff', $password);
         }
 
-        // 6. Assign Permissions to Roles
-        // Ensure permissions exist in case shield hasn't run yet (but it should)
-        $permissions = Permission::all();
-
-        if ($permissions->count() > 0) {
-            $roleSuperAdmin->syncPermissions($permissions);
-            $roleAdmin->syncPermissions($permissions);
-            $roleKabag->syncPermissions($permissions);
-            $roleKasubbag->syncPermissions($permissions);
-            $roleStaff->syncPermissions($permissions);
-            $roleDirektur->syncPermissions($permissions);
-        }
+        // 6. Terapkan matriks izin per peran.
+        // Sebelumnya blok ini memberi SELURUH izin ke semua peran, sehingga
+        // staff/kabag memperoleh delete_user, role management, dan izin panel
+        // admin setiap kali UserSeeder dijalankan. Matriks kini satu sumber di
+        // PermissionSeeder::assignToRoles().
+        PermissionSeeder::ensureRoles();
+        PermissionSeeder::assignToRoles();
 
         // Staff were already created above ("Staf $i" / staff$i). This second
         // pass re-created the same emails, which blew up on the users.email

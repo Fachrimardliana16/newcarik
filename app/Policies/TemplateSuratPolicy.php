@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\TemplateSurat;
 use App\Models\User;
+use App\Support\DocumentVisibility;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class TemplateSuratPolicy

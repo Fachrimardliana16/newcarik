@@ -19,8 +19,10 @@ class SystemController extends Controller
     /**
      * Ringkasan status sistem: versi, cache, disk, antrean, backup terakhir.
      */
-    public function optimize(): View
+    public function optimize(Request $request): View
     {
+        abort_unless($request->user()->hasAnyRole(['super_admin', 'admin']), 403);
+
         $diskTotal = @disk_total_space(base_path()) ?: 0;
         $diskFree = @disk_free_space(base_path()) ?: 0;
 
@@ -52,6 +54,8 @@ class SystemController extends Controller
      */
     public function api(Request $request): View
     {
+        abort_unless($request->user()->hasAnyRole(['super_admin', 'admin']), 403);
+
         $panel = $request->attributes->get('carik.panel', 'admin');
 
         return view('panel.sistem.api', [
@@ -66,11 +70,6 @@ class SystemController extends Controller
                     'method' => 'GET',
                     'url' => url('/' . $panel . '/notifikasi/data'),
                     'note' => 'Daftar notifikasi pengguna dalam JSON (butuh sesi login).',
-                ],
-                [
-                    'method' => 'GET',
-                    'url' => url('/' . $panel . '/ekspor/surat-masuk'),
-                    'note' => 'Ekspor CSV surat masuk yang boleh dilihat pengguna.',
                 ],
                 [
                     'method' => 'GET',

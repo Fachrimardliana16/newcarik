@@ -73,8 +73,17 @@ class CalendarController extends Controller
             $hari->addDay();
         }
 
+        $totalAgenda = $agenda->count();
+        $selesaiAgenda = $agenda->where('status', 'Selesai')->count();
+
         return view('panel.kalender', [
             'panel' => $request->attributes->get('carik.panel', 'app'),
+            'agendaFlat' => $agenda->sortBy('start_time')->values(),
+            'agendaStats' => [
+                'total' => $totalAgenda,
+                'selesai' => $selesaiAgenda,
+                'belum' => $totalAgenda - $selesaiAgenda,
+            ],
             'tampilan' => $tampilan,
             'cursor' => $cursor,
             'minggu' => $minggu,

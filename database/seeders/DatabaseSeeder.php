@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             ANRISeeder::class,
             ManualBookSeeder::class,
             TemplateSuratSeeder::class,
+            DummyKalenderSeeder::class,
         ]);
 
         // Display Info

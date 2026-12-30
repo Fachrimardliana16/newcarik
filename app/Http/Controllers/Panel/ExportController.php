@@ -22,41 +22,35 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ExportController extends Controller
 {
-    public function suratMasuk(Request $request): StreamedResponse
-    {
-        $rows = SuratMasuk::query()
-            ->tap(fn ($q) => DocumentVisibility::scope($q, $request->user()))
-            ->latest()
-            ->get();
-
-        return $this->csv('surat-masuk-'.now()->format('Ymd-His').'.csv',
-            ['Nomor', 'Tanggal', 'Pengirim', 'Perihal', 'Tahap'],
-            $rows->map(fn (SuratMasuk $r) => [
-                $r->nomor_surat,
-                optional($r->tanggal_surat)->format('Y-m-d'),
-                $r->pengirim,
-                $r->perihal,
-                $r->statusSurat->nama ?? '',
-            ]));
-    }
-
     public function suratKeluar(Request $request): StreamedResponse
     {
-        $rows = SuratKeluar::query()
-            ->tap(fn ($q) => DocumentVisibility::scope($q, $request->user()))
-            ->latest()
-            ->get();
+        $user = $request->user();
 
-        return $this->csv('surat-keluar-'.now()->format('Ymd-His').'.csv',
-            ['Nomor', 'Tanggal', 'Tujuan', 'Perihal', 'Tahap', 'Ditandatangani'],
-            $rows->map(fn (SuratKeluar $r) => [
-                $r->nomor_surat,
-                optional($r->tanggal_surat)->format('Y-m-d'),
-                $r->tujuan,
-                $r->perihal,
-                $r->statusSurat->nama ?? '',
-                $r->signed_at?->format('Y-m-d H:i') ?? '',
-            ]));
+        return response()->streamDownload(function () use ($user) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Nomor', 'Tanggal', 'Tujuan', 'Perihal', 'Tahap', 'Ditandatangani']);
+
+            // cursor(): satu baris di memori pada satu waktu, bukan seluruh tabel.
+            $rows = SuratKeluar::query()
+                ->with('statusSurat')
+                ->tap(fn ($q) => DocumentVisibility::scope($q, $user))
+                ->latest()
+                ->cursor();
+
+            foreach ($rows as $r) {
+                fputcsv($out, array_map([self::class, 'amanCsv'], [
+                    $r->nomor_surat,
+                    optional($r->tanggal_surat)->format('Y-m-d'),
+                    $r->tujuan,
+                    $r->perihal,
+                    $r->statusSurat->nama ?? '',
+                    $r->signed_at?->format('Y-m-d H:i') ?? '',
+                ]));
+            }
+
+            fclose($out);
+        }, 'surat-keluar-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function splaner(Request $request): StreamedResponse
@@ -103,10 +97,21 @@ class ExportController extends Controller
             fputcsv($out, $header);
 
             foreach ($rows as $row) {
-                fputcsv($out, $row);
+                fputcsv($out, array_map([self::class, 'amanCsv'], $row));
             }
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Cegah CSV formula injection: sel yang diawali = + - @ dibaca Excel
+     * sebagai rumus. Awali dengan kutip tunggal agar tetap teks.
+     */
+    private static function amanCsv(mixed $nilai): string
+    {
+        $teks = (string) ($nilai ?? '');
+
+        return preg_match('/^[=+\-@\t\r]/', $teks) === 1 ? "'".$teks : $teks;
     }
 }

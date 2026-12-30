@@ -24,8 +24,10 @@ class BackupController
         return storage_path('app/backups');
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        abort_unless($request->user()->hasAnyRole(['super_admin', 'admin']), 403);
+
         $files = File::isDirectory($this->dir())
             ? collect(File::files($this->dir()))
                 ->map(fn ($f) => [
@@ -85,8 +87,9 @@ class BackupController
             File::delete($snapshot);
         } catch (\Throwable $e) {
             File::delete($snapshot);
+            \Illuminate\Support\Facades\Log::error('Backup gagal', ['exception' => $e::class]);
 
-            return back()->withErrors(['backup' => 'Backup gagal: '.$e->getMessage()]);
+            return back()->withErrors(['backup' => 'Backup gagal. Periksa izin folder penyimpanan dan log aplikasi.']);
         }
 
         File::deleteDirectory(storage_path('app/backup-temp'));
@@ -102,6 +105,10 @@ class BackupController
     public function clean(Request $request): RedirectResponse
     {
         abort_unless($request->user()->hasAnyRole(['super_admin', 'admin']), 403);
+
+        if (! File::isDirectory($this->dir())) {
+            return back()->with('status', 'Belum ada backup yang tersimpan.');
+        }
 
         $files = collect(File::files($this->dir()))->sortByDesc(fn ($f) => $f->getMTime());
         $hapus = $files->slice(5);

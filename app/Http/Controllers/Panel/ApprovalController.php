@@ -89,6 +89,20 @@ class ApprovalController extends Controller
             }
         }
 
+        $tahapSekarang = ApprovalChain::stageOf($record->status_surat_id);
+
+        if ($tahapSekarang !== ApprovalChain::REVIEW) {
+            return back()->withErrors([
+                'tte' => 'Naskah hanya dapat ditandatangani pada tahap Review.',
+            ]);
+        }
+
+        if ($record->verifikator_id && ! $record->verified_at) {
+            return back()->withErrors([
+                'tte' => 'Naskah harus diverifikasi oleh verifikator sebelum ditandatangani.',
+            ]);
+        }
+
         $signature = DigitalSignatureService::sign(
             $signer,
             DigitalSignatureService::signingPayload($record, $plhName)
@@ -103,7 +117,7 @@ class ApprovalController extends Controller
             'signed_at' => now(),
             'actual_signer_id' => $signer->id,
             'signed_by_plh' => $plhName,
-            ...StatusNaskah::atribut(ApprovalChain::nextStatusId(ApprovalChain::stageOf($record->status_surat_id))),
+            ...StatusNaskah::atribut(ApprovalChain::nextStatusId($tahapSekarang)),
         ]);
 
         ApprovalHistory::catat($record, 'ditandatangani', $signer, [
@@ -112,6 +126,88 @@ class ApprovalController extends Controller
         ]);
 
         return back()->with('status', 'Naskah berhasil ditandatangani'.($plhName ? ' (Plh)' : '').'.');
+    }
+
+
+    /**
+     * Verifikasi naskah surat keluar oleh verifikator (sebelum TTE).
+     */
+    public function verify(Request $request, SuratKeluar $record): RedirectResponse
+    {
+        $this->authorize('update', $record);
+
+        $user = $request->user();
+
+        if ($record->verifikator_id) {
+            abort_unless(
+                (int) $record->verifikator_id === (int) $user->id || \App\Support\DocumentVisibility::seesEverything($user),
+                403,
+                'Hanya verifikator yang ditunjuk dapat memverifikasi naskah ini.'
+            );
+        } else {
+            abort_unless(
+                \App\Support\DocumentVisibility::seesEverything($user) || $user->hasAnyRole(['sekretaris', 'direktur']),
+                403,
+                'Verifikasi hanya dapat dilakukan verifikator, sekretaris, atau direktur.'
+            );
+        }
+
+        if ($record->verified_at) {
+            return back()->withErrors(['verifikasi' => 'Naskah ini sudah diverifikasi.']);
+        }
+
+        $data = $request->validate(['catatan_verifikasi' => ['nullable', 'string', 'max:1000']]);
+
+        $record->update([
+            'verified_by_id' => $user->id,
+            'verified_at' => now(),
+            'catatan_verifikasi' => $data['catatan_verifikasi'] ?? null,
+            'status' => $record->status === 'Menunggu Verifikasi' ? 'Menunggu TTD' : $record->status,
+        ]);
+
+        ApprovalHistory::catat($record, 'diverifikasi', $user, [
+            'catatan' => $data['catatan_verifikasi'] ?? null,
+        ]);
+
+        if ($record->penandatangan && $record->penandatangan->id !== $user->id) {
+            \App\Support\Notify::send($record->penandatangan, 'Surat Menunggu TTD',
+                "Surat **{$record->nomor_surat}** telah diverifikasi dan menunggu tanda tangan Anda.", 'info', null);
+        }
+
+        return back()->with('status', 'Naskah berhasil diverifikasi dan siap ditandatangani.');
+    }
+
+    /**
+     * Catat pengiriman surat keluar yang sudah ditandatangani.
+     */
+    public function kirim(Request $request, SuratKeluar $record): RedirectResponse
+    {
+        $this->authorize('update', $record);
+
+        if (empty($record->signature_hash) || empty($record->signed_at)) {
+            return back()->withErrors(['kirim' => 'Surat harus ditandatangani TTE sebelum dikirim.']);
+        }
+
+        $data = $request->validate([
+            'sent_to' => ['required', 'string', 'max:255'],
+            'delivery_method' => ['required', 'in:Surat,Email,Kurir,Faksimili,Sistem Internal'],
+        ]);
+
+        $sentId = \App\Models\StatusSurat::whereRaw('lower(nama) = ?', ['sent'])->value('id');
+
+        $record->forceFill(array_merge([
+            'sent_at' => now(),
+            'sent_to' => $data['sent_to'],
+            'delivery_method' => $data['delivery_method'],
+        ], $sentId ? ['status_surat_id' => $sentId, 'status' => 'Terkirim'] : ['status' => 'Terkirim']));
+        $record->status_surat_id = $sentId ?? $record->status_surat_id;
+        $record->saveQuietly();
+
+        ApprovalHistory::catat($record, 'dikirim', $request->user(), [
+            'catatan' => $data['delivery_method'].' ke '.$data['sent_to'],
+        ]);
+
+        return back()->with('status', 'Pengiriman surat berhasil dicatat.');
     }
 
     /**
@@ -160,5 +256,65 @@ class ApprovalController extends Controller
         ]);
 
         return back()->with('status', 'Naskah dikembalikan ke Draft untuk revisi.');
+    }
+
+    /**
+     * Kembalikan Surat Masuk (Dikembalikan) kepada pencatat/sekretariat.
+     * Jika surat berasal dari registrasi Surat Keluar internal, surat keluar
+     * pengirim ikut dikembalikan ke status Revisi/Draft.
+     */
+    public function returnMasuk(Request $request, SuratMasuk $record): RedirectResponse
+    {
+        $this->authorize('update', $record);
+
+        $request->validate(['alasan' => ['required', 'string', 'max:1000']]);
+
+        $user = $request->user();
+
+        abort_unless(
+            \App\Support\DocumentVisibility::seesEverything($user) || $user->hasRole('sekretaris'),
+            403,
+            'Hanya sekretaris atau direksi yang boleh mengembalikan surat masuk.'
+        );
+
+        $alasan = (string) $request->string('alasan');
+        $draftId = \App\Models\StatusSurat::whereRaw('lower(nama) = ?', ['draft'])->value('id');
+
+        $record->forceFill([
+            'status' => 'Dikembalikan',
+            'status_surat_id' => $draftId,
+        ]);
+        $record->status_surat_id = $draftId;
+        $record->saveQuietly();
+
+        ApprovalHistory::catat($record, 'dikembalikan', $user, [
+            'catatan' => $alasan,
+            'to_status_id' => $draftId,
+        ]);
+
+        if ($record->surat_keluar_id) {
+            $suratKeluar = SuratKeluar::find($record->surat_keluar_id);
+
+            if ($suratKeluar) {
+                $suratKeluar->forceFill([
+                    'status' => 'Revisi',
+                    'status_surat_id' => $draftId,
+                    'catatan_revisi' => $alasan,
+                    'signature_hash' => null,
+                    'signed_at' => null,
+                    'actual_signer_id' => null,
+                    'signed_by_plh' => null,
+                ]);
+                $suratKeluar->status_surat_id = $draftId;
+                $suratKeluar->saveQuietly();
+
+                ApprovalHistory::catat($suratKeluar, 'dikembalikan', $user, [
+                    'catatan' => $alasan,
+                    'to_status_id' => $draftId,
+                ]);
+            }
+        }
+
+        return back()->with('status', 'Surat masuk dikembalikan untuk revisi.');
     }
 }

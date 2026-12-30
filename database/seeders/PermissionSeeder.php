@@ -22,7 +22,9 @@ class PermissionSeeder extends Seeder
         'super_admin' => ['superadmin', 'admin', 'app'],
         'admin' => ['admin', 'app'],
         'direktur' => ['app'],
+        'sekretaris' => ['admin', 'app'],
         'kepala_bagian' => ['app'],
+        'kepala_cabang' => ['app'],
         'kepala_sub_bagian' => ['app'],
         'staff' => ['app'],
     ];
@@ -116,7 +118,16 @@ class PermissionSeeder extends Seeder
             'klasifikasi::arsip', 'kategori::nota::dinas', 'tata::naskah', 'status::surat', 'template::surat', 'user::delegation',
             'manual::book', 'user',
         ],
+        'sekretaris' => [
+            'surat::masuk', 'surat::keluar', 'disposisi', 'nota::dinas', 'review::surat',
+            'splaner', 'notulensi', 'arsip', 'arsip::digital', 'buku::tamu', 'tembusan',
+            'manual::book',
+        ],
         'kepala_bagian' => [
+            'surat::masuk', 'surat::keluar', 'disposisi', 'nota::dinas', 'review::surat',
+            'splaner', 'notulensi', 'tembusan',
+        ],
+        'kepala_cabang' => [
             'surat::masuk', 'surat::keluar', 'disposisi', 'nota::dinas', 'review::surat',
             'splaner', 'notulensi', 'tembusan',
         ],
@@ -150,7 +161,9 @@ class PermissionSeeder extends Seeder
     private const ROLE_ACTIONS = [
         'super_admin' => ['*'],
         'admin' => ['view', 'view_any', 'create', 'update', 'restore', 'restore_any', 'replicate', 'reorder', 'delete', 'delete_any', 'force_delete', 'force_delete_any'],
+        'sekretaris' => ['view', 'view_any', 'create', 'update'],
         'kepala_bagian' => ['view', 'view_any', 'create', 'update'],
+        'kepala_cabang' => ['view', 'view_any', 'create', 'update'],
         'kepala_sub_bagian' => ['view', 'view_any', 'create', 'update'],
         // Direktur mendisposisikan: butuh create, bukan sekadar view/update.
         'direktur' => ['view', 'view_any', 'create', 'update'],
@@ -205,6 +218,21 @@ class PermissionSeeder extends Seeder
                 $dipilih = $dipilih->merge(
                     $semua->filter(fn (Permission $p) => in_array($p->name, $lihatSaja, true))
                 );
+            }
+
+            // SRIKANDI: registrasi naskah masuk hanya oleh TU/Sekretaris
+            // (di aplikasi ini peran admin). Peran lain tetap boleh melihat.
+            if (! in_array($roleName, ['super_admin', 'admin', 'sekretaris'], true)) {
+                $dipilih = $dipilih->reject(fn (Permission $p) => $p->name === 'create_surat::masuk');
+            }
+
+            // Semua peran boleh MELIHAT arsip (akses per-record tetap
+            // dibatasi ArsipPolicy lewat DocumentVisibility naskah sumber).
+            foreach (['view_arsip', 'view_any_arsip', 'view_arsip::digital', 'view_any_arsip::digital'] as $extra) {
+                $perm = $semua->firstWhere('name', $extra);
+                if ($perm && ! $dipilih->contains('id', $perm->id)) {
+                    $dipilih->push($perm);
+                }
             }
 
             $role->syncPermissions($dipilih);

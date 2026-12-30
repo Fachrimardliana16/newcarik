@@ -5,7 +5,7 @@
 @section('content')
 <div class="mx-auto w-full max-w-2xl px-4 py-8">
 
-    <div class="rounded-2xl bg-white p-6 shadow-sm">
+    <div class="ui-card ui-card-pad">
         <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">Daftar Hadir Rapat</p>
         <h1 class="mt-1 text-xl font-bold text-slate-900">{{ $notulensi->agenda }}</h1>
 
@@ -43,7 +43,7 @@
 
     @if(! $notulensi->signed_at)
         <form method="POST" action="{{ route('rapat.hadir.simpan', $notulensi->token_hadir) }}"
-              class="mt-4 rounded-2xl bg-white p-6 shadow-sm">
+              class="mt-4 ui-card ui-card-pad">
             @csrf
             <h2 class="text-sm font-bold text-slate-800">Isi Kehadiran Anda</h2>
             <p class="mt-1 text-xs text-slate-500">Tulis nama lengkap seperti pada undangan rapat.</p>
@@ -83,13 +83,13 @@
             </div>
 
             <button type="submit"
-                    class="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-blue-800 px-5 text-sm font-semibold text-white hover:bg-blue-900">
+                    class="mt-5 ui-btn ui-btn-primary ui-btn-block">
                 Kirim Kehadiran
             </button>
         </form>
     @endif
 
-    <div class="mt-4 rounded-2xl bg-white p-6 shadow-sm">
+    <div class="mt-4 ui-card ui-card-pad">
         <h2 class="text-sm font-bold text-slate-800">
             Peserta Tercatat <span class="text-slate-400">({{ $hadir->count() }})</span>
         </h2>

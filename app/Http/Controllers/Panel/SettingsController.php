@@ -35,7 +35,7 @@ class SettingsController extends Controller
             'company_address' => ['nullable', 'string', 'max:255'],
             'company_phone' => ['nullable', 'string', 'max:50'],
             'company_email' => ['nullable', 'email', 'max:255'],
-            'primary_color' => ['nullable', 'string', 'max:20'],
+            'primary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{3,8}$/'],
         ]);
 
         foreach ($data as $key => $value) {

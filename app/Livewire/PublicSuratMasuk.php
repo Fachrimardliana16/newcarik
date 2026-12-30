@@ -95,6 +95,14 @@ class PublicSuratMasuk extends Component
             return;
         }
 
+        // Jangan percaya MIME dari klien: periksa magic bytes berkas.
+        if (! \App\Support\BerkasAman::sah($this->file, ['pdf', 'jpg', 'jpeg', 'png'])) {
+            $this->addError('file', \App\Support\BerkasAman::alasan($this->file, ['pdf', 'jpg', 'jpeg', 'png']));
+            $this->generateCaptcha();
+
+            return;
+        }
+
         $statusDraft = StatusSurat::where('nama', 'Draft')->first();
 
         $filePath = FileEncryptionService::encryptAndStore($this->file, 'surat-masuk');
@@ -109,11 +117,11 @@ class PublicSuratMasuk extends Component
             'isi_ringkas' => $this->isi_ringkas,
             'file_path' => $filePath,
             'sifat' => 'Biasa', // Default for public
-            'status' => 'Diterima', // Legacy enum match
+            'status' => 'Menunggu Verifikasi', // Antrean verifikasi TU/Sekretaris
             'status_surat_id' => $statusDraft?->id,
         ]);
 
-        session()->flash('success', 'Surat berhasil dikirim ke bagian Sekretariat.');
+        session()->flash('success', 'Surat berhasil dikirim dan menunggu verifikasi bagian Sekretariat.');
 
         $this->reset(['nomor_surat', 'pengirim', 'perihal', 'isi_ringkas', 'tanggal_surat', 'file', 'user_answer']);
         $this->generateCaptcha();

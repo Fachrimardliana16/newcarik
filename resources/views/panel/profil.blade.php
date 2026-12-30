@@ -2,7 +2,7 @@
 
 @section('content')
     <div class="grid gap-5 lg:grid-cols-2">
-        <form class="rb-form" method="POST" action="{{ route('panel.'.$panel.'.profil.update') }}" class="rb-form rounded-xl bg-white p-5 shadow-sm">
+        <form method="POST" action="{{ route('panel.'.$panel.'.profil.update') }}" class="rb-form ui-card ui-card-pad">
             @csrf @method('PUT')
             <h2 class="text-sm font-bold text-slate-800">Data Diri</h2>
 
@@ -17,12 +17,12 @@
                 @endforeach
             </div>
 
-            <button class="mt-5 inline-flex items-center rounded-lg bg-blue-800 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-900">
+            <button class="mt-5 inline-flex items-center ui-btn ui-btn-primary ui-btn-sm">
                 Simpan Profil
             </button>
         </form>
 
-        <form class="rb-form" method="POST" action="{{ route('panel.'.$panel.'.profil.password') }}" class="rb-form rounded-xl bg-white p-5 shadow-sm">
+        <form method="POST" action="{{ route('panel.'.$panel.'.profil.password') }}" class="rb-form ui-card ui-card-pad">
             @csrf @method('PUT')
             <h2 class="text-sm font-bold text-slate-800">Kata Sandi</h2>
 
@@ -39,7 +39,7 @@
 
             <p class="mt-3 text-xs text-slate-500">Minimal 8 karakter. Setelah diubah, sesi lain tetap berjalan.</p>
 
-            <button class="mt-4 inline-flex items-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">
+            <button class="mt-4 ui-btn ui-btn-secondary ui-btn-sm">
                 Ubah Kata Sandi
             </button>
         </form>

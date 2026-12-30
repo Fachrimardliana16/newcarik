@@ -29,7 +29,7 @@ class DisposisiRequest extends FormRequest
             'kepada_user_id' => 'required|exists:users,id',
             'instruksi' => 'required|string',
             'prioritas' => 'required|in:Rendah,Sedang,Tinggi,Urgen',
-            'status' => 'required|in:Pending,Diterima,Diproses,Selesai,Dikembalikan',
+            'status' => 'required|in:Pending,Diterima,Diproses,Diteruskan,Selesai,Dikembalikan',
             'batas_waktu' => 'nullable|date',
             'catatan_pengembalian' => 'nullable|string',
         ];

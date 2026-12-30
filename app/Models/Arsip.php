@@ -10,7 +10,21 @@ class Arsip extends Model
 
     protected $casts = [
         'tanggal_cipta' => 'date',
+        'dipindahkan_pada' => 'datetime',
+        'musnah_pada' => 'datetime',
+        'diserahkan_pada' => 'datetime',
+        'berita_acara_tanggal' => 'date',
     ];
+
+    public function peminjamans()
+    {
+        return $this->hasMany(ArsipPeminjaman::class, 'arsip_id');
+    }
+
+    public function peminjamanAktif()
+    {
+        return $this->hasOne(ArsipPeminjaman::class, 'arsip_id')->where('status', 'Dipinjam');
+    }
 
     public function klasifikasiArsip()
     {

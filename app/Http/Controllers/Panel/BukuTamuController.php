@@ -37,8 +37,10 @@ class BukuTamuController extends Controller
     /**
      * Unduh template CSV kosong supaya nama kolomnya pasti cocok.
      */
-    public function template(): StreamedResponse
+    public function template(Request $request): StreamedResponse
     {
+        abort_unless($request->user()->hasAnyRole(['super_admin', 'admin']), 403);
+
         return response()->streamDownload(function (): void {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
@@ -126,6 +128,8 @@ class BukuTamuController extends Controller
      */
     public function bulkStatus(Request $request): RedirectResponse
     {
+        abort_unless($request->user()->hasAnyRole(['super_admin', 'admin']), 403);
+
         $request->validate([
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer'],

@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\StatusSurat;
 use App\Models\User;
+use App\Support\DocumentVisibility;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class StatusSuratPolicy

@@ -34,12 +34,20 @@ class UndanganController extends Controller
     {
         $this->authorize('view', $record);
 
+        abort_unless(
+            \App\Support\DocumentVisibility::seesEverything($request->user())
+                || $request->user()->hasRole('sekretaris'),
+            403,
+            'Hanya sekretaris atau direksi yang dapat menjadwalkan surat menjadi agenda.'
+        );
+
         $data = $request->validate([
             'judul' => ['required', 'string', 'max:180'],
             'mulai' => ['required', 'date'],
             'selesai' => ['nullable', 'date', 'after_or_equal:mulai'],
             'tempat' => ['nullable', 'string', 'max:180'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
+            'prioritas' => ['nullable', 'in:Rendah,Normal,Tinggi,Mendesak'],
         ]);
 
         $panel = (string) $request->attributes->get('carik.panel', 'app');
@@ -54,7 +62,9 @@ class UndanganController extends Controller
             'location' => $data['tempat'] ?? null,
             'description' => $data['keterangan'] ?? null,
             'surat_masuk_id' => $record->id,
-            'status' => 'Terjadwal',
+            'kategori' => 'Undangan',
+            'prioritas' => $data['prioritas'] ?? 'Normal',
+            'status' => 'Dijadwalkan',
             'user_id' => $request->user()?->id,
             'created_by' => $request->user()?->id,
         ]);

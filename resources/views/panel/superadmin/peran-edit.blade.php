@@ -2,7 +2,7 @@
 
 @section('actions')
     <a href="{{ route('panel.superadmin.peran.index') }}"
-       class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">
+       class="ui-btn ui-btn-secondary ui-btn-sm">
         Kembali
     </a>
 @endsection
@@ -11,7 +11,7 @@
     <div class="grid gap-5 lg:grid-cols-3">
         {{-- Akses panel --}}
         <form class="rb-form" method="POST" action="{{ route('panel.superadmin.peran.panel', $role->id) }}"
-              class="rounded-xl bg-white p-5 shadow-sm lg:col-span-1">
+              class="ui-card ui-card-pad lg:col-span-1">
             @csrf @method('PUT')
             <h2 class="text-sm font-bold text-slate-800">Akses Panel</h2>
             <p class="mt-1 text-xs text-slate-500">Panel mana yang boleh dibuka peran ini.</p>
@@ -28,14 +28,14 @@
                 @endforeach
             </div>
 
-            <button class="mt-4 w-full rounded-lg bg-blue-800 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-900">
+            <button class="mt-4 w-full ui-btn ui-btn-primary ui-btn-sm">
                 Simpan akses panel
             </button>
         </form>
 
         {{-- Izin --}}
         <form class="rb-form" method="POST" action="{{ route('panel.superadmin.peran.update', $role->id) }}"
-              class="rounded-xl bg-white p-5 shadow-sm lg:col-span-2">
+              class="ui-card ui-card-pad lg:col-span-2">
             @csrf @method('PUT')
 
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -49,12 +49,12 @@
                 <div class="flex gap-2">
                     <button type="button"
                             onclick="document.querySelectorAll('.izin-cb').forEach(c => c.checked = true)"
-                            class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+                            class="ui-btn ui-btn-secondary ui-btn-sm">
                         Pilih semua
                     </button>
                     <button type="button"
                             onclick="document.querySelectorAll('.izin-cb').forEach(c => c.checked = false)"
-                            class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+                            class="ui-btn ui-btn-secondary ui-btn-sm">
                         Kosongkan
                     </button>
                 </div>
@@ -93,7 +93,7 @@
                 @endforeach
             </div>
 
-            <button class="mt-4 w-full rounded-lg bg-blue-800 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-900 sm:w-auto sm:px-6">
+            <button class="mt-4 w-full ui-btn ui-btn-primary sm:w-auto sm:px-6">
                 Simpan izin
             </button>
         </form>

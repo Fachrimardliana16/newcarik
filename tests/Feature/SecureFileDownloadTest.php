@@ -186,7 +186,7 @@ class SecureFileDownloadTest extends TestCase
         }
     }
 
-    public function test_preview_refuses_non_renderable_types(): void
+    public function test_preview_non_renderable_menampilkan_halaman_html_aman(): void
     {
         $path = FileEncryptionService::encryptAndStore(
             UploadedFile::fake()->createWithContent('payload.html', '<script>alert(1)</script>'),
@@ -200,15 +200,27 @@ class SecureFileDownloadTest extends TestCase
 
         $this->actingAs($this->owner)
             ->get(route('file.preview', ['path' => $surat->file_path]))
-            ->assertStatus(406);
+            ->assertOk()
+            ->assertSee('Pratinjau tidak tersedia untuk jenis berkas ini')
+            ->assertDontSee('<script>alert(1)</script>', false);
+
+        $this->actingAs($this->owner)
+            ->get(route('file.preview.raw', ['path' => $surat->file_path]))
+            ->assertNotFound();
     }
 
-    public function test_preview_of_a_pdf_is_sandboxed(): void
+    public function test_preview_html_pdf_dan_raw_mentah_terisolasi(): void
     {
         $surat = $this->createSuratFor($this->owner);
 
+        $this->actingAs($this->owner)
+            ->get(route('file.preview', ['path' => $surat->file_path]))
+            ->assertOk()
+            ->assertSee('<iframe', false)
+            ->assertSee(route('file.preview.raw', ['path' => $surat->file_path]), false);
+
         $response = $this->actingAs($this->owner)
-            ->get(route('file.preview', ['path' => $surat->file_path]));
+            ->get(route('file.preview.raw', ['path' => $surat->file_path]));
 
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');

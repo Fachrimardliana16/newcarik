@@ -34,13 +34,17 @@ class ArsipPolicy
         }
 
         // Arsip turunan: boleh dilihat bila naskah asalnya boleh dilihat.
-        foreach ([$arsip->suratMasuk, $arsip->suratKeluar] as $sumber) {
+        foreach ([$arsip->suratMasuk, $arsip->suratKeluar, $arsip->notaDinas] as $sumber) {
             if ($sumber && DocumentVisibility::allows($sumber, $user)) {
                 return true;
             }
         }
 
-        return false;
+        // Arsip tanpa naskah sumber (input manual) tidak punya pemilik naskah;
+        // pemegang izin view_arsip boleh melihatnya.
+        return empty($arsip->surat_masuk_id)
+            && empty($arsip->surat_keluar_id)
+            && empty($arsip->nota_dinas_id);
     }
 
     public function create(User $user): bool

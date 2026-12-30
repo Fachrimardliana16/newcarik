@@ -1,6 +1,6 @@
 @extends('layouts.panel', ['title' => 'Sinkronisasi API'])
 @section('content')
-    <div class="overflow-hidden rounded-xl bg-white shadow-sm">
+    <div class="ui-card overflow-hidden">
         <table class="rb-table text-left text-sm">
             <thead>
                 <tr>

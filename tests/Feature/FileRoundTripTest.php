@@ -89,8 +89,13 @@ class FileRoundTripTest extends TestCase
             'file_path' => $stored['path'],
         ]);
 
+        $this->actingAs($this->owner)
+            ->get(route('file.preview', ['path' => $surat->file_path]))
+            ->assertOk()
+            ->assertSee('<iframe', false);
+
         $response = $this->actingAs($this->owner)
-            ->get(route('file.preview', ['path' => $surat->file_path]));
+            ->get(route('file.preview.raw', ['path' => $surat->file_path]));
 
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');

@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Models\ArsipDigital;
+use App\Models\NotaDinas;
 use App\Models\Notulensi;
+use App\Models\Splaner;
 use App\Models\SuratKeluar;
 use App\Models\SuratMasuk;
+use App\Models\TemplateSurat;
 use App\Models\User;
 use App\Models\UserDelegation;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,7 +33,10 @@ class FileAccessService
         SuratMasuk::class,
         SuratKeluar::class,
         Notulensi::class,
+        NotaDinas::class,
         ArsipDigital::class,
+        TemplateSurat::class,
+        Splaner::class,
     ];
 
     /**
@@ -63,7 +69,12 @@ class FileAccessService
             $model = new $modelClass;
 
             $record = $model->newQuery()
-                ->where('file_path', $path)
+                ->where(function (Builder $q) use ($modelClass, $path) {
+                    $q->where('file_path', $path);
+                    if ($modelClass === SuratKeluar::class) {
+                        $q->orWhere('dokumen_template_path', $path);
+                    }
+                })
                 ->tap(fn (Builder $query) => self::applyVisibility($modelClass, $query, $user))
                 ->first();
 
@@ -80,32 +91,13 @@ class FileAccessService
      */
     private static function applyVisibility(string $modelClass, Builder $query, User $user): Builder
     {
+        if (\App\Support\DocumentVisibility::seesEverything($user)) {
+            return $query;
+        }
+
         return match ($modelClass) {
-            SuratMasuk::class => $query->where(function (Builder $q) use ($user) {
-                $q->where('created_by', $user->id)
-                    ->orWhere(function (Builder $inner) use ($user) {
-                        $inner->where('tujuan_user_id', $user->id)
-                            ->where('status', '!=', 'Menunggu Verifikasi');
-                    })
-                    ->orWhereHas('disposisis', function (Builder $inner) use ($user) {
-                        $inner->where('kepada_user_id', $user->id);
-                    });
-            }),
-
-            SuratKeluar::class => $query->where(function (Builder $q) use ($user) {
-                $delegatedIds = self::delegatedSignerIds($user);
-
-                $q->where('created_by', $user->id)
-                    ->orWhere('penandatangan_id', $user->id)
-                    ->orWhereIn('penandatangan_id', $delegatedIds)
-                    ->orWhere(function (Builder $inner) use ($user) {
-                        $inner->where('is_internal', true)
-                            ->where('tujuan_user_id', $user->id);
-                    })
-                    ->orWhereHas('disposisis', function (Builder $inner) use ($user) {
-                        $inner->where('kepada_user_id', $user->id);
-                    });
-            }),
+            SuratMasuk::class, SuratKeluar::class
+                => \App\Support\DocumentVisibility::scope($query, $user),
 
             Notulensi::class => $query
                 ->whereHas('sharedUsers', function (Builder $q) use ($user) {
@@ -113,7 +105,20 @@ class FileAccessService
                 })
                 ->where('status', 'Forwarded'),
 
+            NotaDinas::class => $query->where(fn (Builder $q) => $q->where('created_by', $user->id)
+                ->orWhere('tujuan_user_id', $user->id)
+                ->orWhereHas('tembusanUsers', fn (Builder $inner) => $inner->where('users.id', $user->id))),
+
             ArsipDigital::class => $query->where('uploaded_by', $user->id),
+
+            TemplateSurat::class => $user->can('view_template::surat') ? $query : $query->whereRaw('1 = 0'),
+
+            Splaner::class => $query->where(function (Builder $q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->orWhere('created_by', $user->id)
+                    ->orWhereHas('participants', fn (Builder $inner) => $inner->where('users.id', $user->id))
+                    ->orWhereHas('suratMasuk', fn (Builder $inner) => \App\Support\DocumentVisibility::scope($inner, $user));
+            }),
 
             default => $query,
         };

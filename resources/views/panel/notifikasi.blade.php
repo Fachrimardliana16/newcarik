@@ -3,11 +3,11 @@
     <div class="mb-4 flex gap-2">
         <form method="POST" action="{{ route('panel.'.$panel.'.notifikasi.read-all') }}">
             @csrf
-            <button class="min-h-11 rounded-xl bg-[#1E40AF] px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-800">Tandai semua terbaca</button>
+            <button class="ui-btn ui-btn-primary">Tandai semua terbaca</button>
         </form>
     </div>
 
-    <div class="overflow-hidden rounded-xl bg-white shadow-sm">
+    <div class="ui-card overflow-hidden">
         <ul class="divide-y divide-slate-100">
             @forelse($items as $n)
                 <li class="px-5 py-4 {{ $n->read_at ? '' : 'bg-amber-50/50' }}">

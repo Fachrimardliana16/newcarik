@@ -108,14 +108,20 @@ class NotulensiRapatController extends Controller
         ]);
 
         $file = $request->file('berkas');
-        $path = $file->store('notulensi/dokumentasi', 'local');
+
+        if (! \App\Support\BerkasAman::sah($file, ['jpg', 'jpeg', 'png', 'pdf', 'docx'])) {
+            return back()->withErrors(['berkas' => \App\Support\BerkasAman::alasan($file, ['jpg', 'jpeg', 'png', 'pdf', 'docx'])]);
+        }
+
+        // Dokumen rapat adalah data internal: simpan terenkripsi seperti lampiran lain.
+        $stored = \App\Services\FileEncryptionService::store($file, 'notulensi/dokumentasi');
 
         NotulensiDokumentasi::create([
             'notulensi_id' => $record->id,
-            'file_path' => $path,
-            'nama_asli' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(),
-            'ukuran' => $file->getSize(),
+            'file_path' => $stored['path'],
+            'nama_asli' => $stored['original_name'],
+            'mime_type' => $stored['mime_type'],
+            'ukuran' => $stored['original_size'],
             'keterangan' => $request->input('keterangan'),
             'diunggah_oleh' => $request->user()?->id,
         ]);
@@ -203,6 +209,10 @@ class NotulensiRapatController extends Controller
     /** Data kehadiran sebagai JSON (untuk halaman detail). */
     public function dataHadir(Notulensi $record): JsonResponse
     {
+        // Data kehadiran memuat nama/jabatan peserta: sama dengan halaman detail,
+        // hanya boleh dibaca pihak yang berhak melihat notulensi ini.
+        $this->authorize('view', $record);
+
         return response()->json([
             'hadir' => $record->daftarHadir()->get(['nama', 'jabatan', 'unit', 'kehadiran', 'dikonfirmasi_pada']),
         ]);

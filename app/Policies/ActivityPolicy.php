@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\User;
+use App\Support\DocumentVisibility;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Spatie\Activitylog\Models\Activity;
 

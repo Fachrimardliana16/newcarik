@@ -23,7 +23,7 @@ class SuratMasukFactory extends Factory
             'tanggal_diterima' => $this->faker->date(),
             'pengirim' => $this->faker->company(),
             'perihal' => $this->faker->sentence(),
-            'sifat' => $this->faker->randomElement(['Biasa', 'Segera', 'Sangat Segera', 'Rahasia']),
+            'sifat' => 'Biasa',
             'status' => $this->faker->randomElement(['Pending', 'Didisposisi', 'Diproses', 'Selesai']),
             'isi_ringkas' => $this->faker->paragraph(),
             'file_path' => null,

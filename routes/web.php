@@ -8,12 +8,19 @@ use App\Http\Controllers\Panel\BackupController;
 use App\Http\Controllers\Panel\BukuTamuController;
 use App\Http\Controllers\Panel\CalendarController;
 use App\Http\Controllers\Panel\DashboardController;
+use App\Http\Controllers\Panel\ArsipkanController;
+use App\Http\Controllers\Panel\ArsipWorkflowController;
+use App\Http\Controllers\Panel\DisposisiController;
 use App\Http\Controllers\Panel\ExceptionController;
 use App\Http\Controllers\Panel\NotificationController;
+use App\Http\Controllers\Panel\ManualBookController;
+use App\Http\Controllers\Panel\NotaDinasController;
 use App\Http\Controllers\Panel\NotulensiController;
 use App\Http\Controllers\Panel\NotulensiRapatController;
 use App\Http\Controllers\Panel\UndanganController;
 use App\Http\Controllers\Panel\ProfileController;
+use App\Http\Controllers\Panel\RegistrasiSuratKeluarController;
+use App\Http\Controllers\Panel\RegistrasiSuratMasukController;
 use App\Http\Controllers\Panel\ExportController;
 use App\Http\Controllers\Panel\RoleController;
 use App\Http\Controllers\Panel\SettingsController;
@@ -21,6 +28,7 @@ use App\Http\Controllers\Panel\SyncController;
 use App\Http\Controllers\Panel\SystemController;
 use App\Http\Controllers\Panel\ResourceController;
 use App\Http\Controllers\SuratKeluarController as SuratKeluarPrintController;
+use App\Http\Controllers\PublicAgendaController;
 use App\Http\Controllers\ValidationController;
 use App\Livewire\BukuTamuForm;
 use App\Livewire\LandingPage;
@@ -40,12 +48,21 @@ Route::get('/buku-tamu', BukuTamuForm::class)
 Route::view('/offline', 'offline')->name('offline');
 
 // Daftar hadir & verifikasi notulensi — dibuka tanpa login memakai token/QR.
-Route::get('/rapat/{token}/hadir', [NotulensiRapatController::class, 'daftarHadir'])->name('rapat.hadir');
-Route::post('/rapat/{token}/hadir', [NotulensiRapatController::class, 'simpanHadir'])->name('rapat.hadir.simpan');
-Route::get('/rapat/verifikasi/{qr}', [NotulensiRapatController::class, 'verifikasi'])->name('rapat.verifikasi');
+Route::get('/rapat/{token}/hadir', [NotulensiRapatController::class, 'daftarHadir'])
+    ->middleware('throttle:60,1')->name('rapat.hadir');
+Route::post('/rapat/{token}/hadir', [NotulensiRapatController::class, 'simpanHadir'])
+    ->middleware('throttle:20,1')->name('rapat.hadir.simpan');
+Route::get('/rapat/verifikasi/{qr}', [NotulensiRapatController::class, 'verifikasi'])
+    ->middleware('throttle:qr-verify')->name('rapat.verifikasi');
 
 Route::get('/validate/{code}', [ValidationController::class, 'validateDocument'])
     ->middleware('throttle:qr-verify')->name('val.document');
+Route::get('/validasi-nota/{code}', [ValidationController::class, 'validateNota'])
+    ->middleware('throttle:qr-verify')->name('val.nota');
+
+// Agenda yang dibagikan: tanpa login, tetapi wajib signed URL.
+Route::get('/agenda/{splaner}', [PublicAgendaController::class, 'show'])
+    ->middleware(['signed', 'throttle:60,1'])->name('agenda.publik');
 
 /*
 |--------------------------------------------------------------------------
@@ -130,8 +147,10 @@ foreach (['app', 'admin', 'superadmin'] as $panel) {
             });
 
             // Sinkronisasi API (JSON)
-            Route::get('api/naskah', [SyncController::class, 'index'])->name('api.naskah');
-            Route::get('api/rekap-arsip', [SyncController::class, 'rekap'])->name('api.rekap');
+            Route::middleware('throttle:60,1')->group(function () {
+                Route::get('api/naskah', [SyncController::class, 'index'])->name('api.naskah');
+                Route::get('api/rekap-arsip', [SyncController::class, 'rekap'])->name('api.rekap');
+            });
 
             // Halaman sistem — hanya pengelola sistem.
             Route::middleware('can:view_any_user')->group(function () {
@@ -144,7 +163,6 @@ foreach (['app', 'admin', 'superadmin'] as $panel) {
             Route::put('pengaturan', [SettingsController::class, 'update'])->name('settings.update');
 
             // Ekspor CSV.
-            Route::get('ekspor/surat-masuk', [ExportController::class, 'suratMasuk'])->name('export.surat-masuk');
             Route::get('ekspor/surat-keluar', [ExportController::class, 'suratKeluar'])->name('export.surat-keluar');
             Route::get('ekspor/agenda', [ExportController::class, 'splaner'])->name('export.splaner');
             Route::get('ekspor/rekap-arsip', [ExportController::class, 'rekapArsip'])->name('export.rekap-arsip');
@@ -153,6 +171,43 @@ foreach (['app', 'admin', 'superadmin'] as $panel) {
             Route::post('acc/surat-masuk/{record}', [ApprovalController::class, 'advance'])->name('approval.advance');
             Route::post('acc/surat-keluar/{record}/sign', [ApprovalController::class, 'sign'])->name('approval.sign');
             Route::post('acc/surat-keluar/{record}/return', [ApprovalController::class, 'return'])->name('approval.return');
+
+            // Registrasi Surat Keluar internal menjadi Surat Masuk (referensi lampiran sama).
+            Route::post('surat-keluar/{record}/registrasi', [RegistrasiSuratKeluarController::class, 'store'])->name('surat-keluar.registrasi');
+            // Verifikasi & registrasi surat masuk publik (antrean TU/Sekretaris).
+            Route::post('surat-masuk/{record}/registrasi', [RegistrasiSuratMasukController::class, 'store'])->name('surat-masuk.registrasi');
+            // Verifikasi & kirim surat keluar.
+            Route::post('acc/surat-keluar/{record}/verifikasi', [ApprovalController::class, 'verify'])->name('approval.verify');
+            Route::post('acc/surat-keluar/{record}/kirim', [ApprovalController::class, 'kirim'])->name('approval.kirim');
+
+            // Konfirmasi baca & tindak lanjut disposisi.
+            Route::post('disposisi/{record}/baca', [DisposisiController::class, 'baca'])->name('disposisi.baca');
+            Route::post('disposisi/{record}/selesai', [DisposisiController::class, 'selesai'])->name('disposisi.selesai');
+
+            // Pengembalian Surat Masuk (revisi/penolakan).
+            Route::post('surat-masuk/{record}/kembalikan', [ApprovalController::class, 'returnMasuk'])->name('approval.return-masuk');
+
+            // Alur nota dinas: ajukan, setujui/tolak.
+            Route::post('nota-dinas/{record}/ajukan', [NotaDinasController::class, 'submit'])->name('nota-dinas.submit');
+            Route::post('nota-dinas/{record}/setujui', [NotaDinasController::class, 'approve'])->name('nota-dinas.approve');
+            Route::post('nota-dinas/{record}/tolak', [NotaDinasController::class, 'reject'])->name('nota-dinas.reject');
+
+            // Manual book / panduan pengguna (dibuka dari dropdown profil).
+            Route::get('panduan', [ManualBookController::class, 'index'])->name('manual-book');
+
+            // Arsipkan manual naskah yang sudah legal/final.
+            Route::post('{resource}/{record}/arsipkan', [ArsipkanController::class, 'store'])
+                ->whereIn('resource', ['surat-masuk', 'surat-keluar'])
+                ->name('arsipkan');
+
+            // Alur penyusutan & peminjaman arsip.
+            Route::post('arsip/{record}/pindah-inaktif', [ArsipWorkflowController::class, 'pindahInaktif'])->name('arsip.pindah-inaktif');
+            Route::post('arsip/{record}/usul-musnah', [ArsipWorkflowController::class, 'usulMusnah'])->name('arsip.usul-musnah');
+            Route::post('arsip/{record}/musnahkan', [ArsipWorkflowController::class, 'musnahkan'])->name('arsip.musnahkan');
+            Route::post('arsip/{record}/serahkan', [ArsipWorkflowController::class, 'serahkan'])->name('arsip.serahkan');
+            Route::post('arsip/{record}/pinjam', [ArsipWorkflowController::class, 'pinjam'])->name('arsip.pinjam');
+            Route::post('arsip-peminjaman/{record}/kembalikan', [ArsipWorkflowController::class, 'kembalikan'])->name('arsip.kembalikan');
+            Route::get('arsip/{record}/ekspor-paket', [ArsipWorkflowController::class, 'eksporPaket'])->name('arsip.ekspor-paket');
 
             // Daftar + form generik. Satu controller menangani semua resource;
             // kolom dan field-nya didefinisikan di config/panel.php.
@@ -174,5 +229,6 @@ foreach (['app', 'admin', 'superadmin'] as $panel) {
 Route::middleware('auth')->group(function () {
     Route::get('/download-secure', [FileController::class, 'download'])->name('file.download');
     Route::get('/preview-secure', [FileController::class, 'preview'])->name('file.preview');
+    Route::get('/preview-secure/raw', [FileController::class, 'previewRaw'])->name('file.preview.raw');
     Route::get('surat-keluar/{record}/print', [SuratKeluarPrintController::class, 'print'])->name('surat-keluar.print');
 });

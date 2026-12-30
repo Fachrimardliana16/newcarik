@@ -28,6 +28,7 @@ class SyncController extends Controller
         $user = $request->user();
 
         $masuk = SuratMasuk::query()
+            ->with('statusSurat')
             ->tap(fn ($q) => DocumentVisibility::scope($q, $user))
             ->latest()
             ->limit(200)
@@ -44,6 +45,7 @@ class SyncController extends Controller
             ]);
 
         $keluar = SuratKeluar::query()
+            ->with('statusSurat')
             ->tap(fn ($q) => DocumentVisibility::scope($q, $user))
             ->latest()
             ->limit(200)

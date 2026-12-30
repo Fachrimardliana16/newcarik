@@ -13,6 +13,11 @@ class ArsipDigital extends Model
         'judul',
         'nomor_arsip',
         'kategori',
+        'klasifikasi_arsip_id',
+        'tingkat_perkembangan',
+        'sifat_arsip',
+        'status_arsip',
+        'lokasi_fisik',
         'file_path',
         'original_name',
         'original_size',
@@ -30,5 +35,10 @@ class ArsipDigital extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    public function klasifikasiArsip()
+    {
+        return $this->belongsTo(KlasifikasiArsip::class, 'klasifikasi_arsip_id');
     }
 }

@@ -1,275 +1,229 @@
-<div x-data="{
-        darkMode: false,
-        init() {
-            this.darkMode = document.documentElement.classList.contains('dark');
-        },
-        toggleTheme() {
-            this.darkMode = !this.darkMode;
-            if (this.darkMode) {
-                document.documentElement.classList.add('dark');
-                localStorage.theme = 'dark';
-            } else {
-                document.documentElement.classList.remove('dark');
-                localStorage.theme = 'light';
-            }
-        }
-    }" 
-    class="min-h-[100dvh] bg-gray-50 dark:bg-slate-900 flex flex-col font-sans transition-colors duration-300">
-    
-    <!-- Navigation -->
-    <nav class="bg-white dark:bg-slate-800 shadow-sm sticky top-0 z-50 flex-shrink-0 transition-colors duration-300">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-20">
-                <div class="flex items-center space-x-4">
-                    @if($logoLight)
-                        <img src="{{ asset('storage/' . $logoLight) }}" alt="Logo" class="h-10 sm:h-12 w-auto object-contain">
-                    @else
-                        <div class="h-10 w-10 rounded-lg flex items-center justify-center text-white font-bold" style="background-color: var(--primary-color, #1d4ed8)">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                            </svg>
-                        </div>
-                    @endif
-                    <div>
-                        <span class="text-lg sm:text-xl font-bold text-gray-900 dark:text-white tracking-tight block leading-none mb-1 transition-colors">{{ $companyName }}</span>
-                        <p class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium italic m-0 transition-colors">Sistem Informasi Persuratan Digital</p>
-                    </div>
-                </div>
-                <div class="flex items-center space-x-3">
-                    <!-- Theme Toggle Button -->
-                    <button @click="toggleTheme()" class="p-2 rounded-full bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-600 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-slate-800" style="--tw-ring-color: var(--primary-color, #1d4ed8);">
-                        <!-- Sun icon -->
-                        <svg x-show="darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                        <!-- Moon icon -->
-                        <svg x-show="!darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-                    </button>
-                    
-                    <a href="/app/login" class="inline-flex items-center justify-center px-4 py-2 sm:px-5 sm:py-2.5 text-sm font-bold text-white rounded-full transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0" style="background-color: var(--primary-color, #1d4ed8)">
-                        Masuk
-                    </a>
-                </div>
-            </div>
+<div class="min-h-dvh bg-[#F4F6FB] font-sans text-slate-900">
+    {{-- Navigasi --}}
+    <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-[#F4F6FB]/95 backdrop-blur">
+        <div class="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+            <a href="{{ url('/') }}" class="flex min-w-0 items-center gap-2.5">
+                @if($logoLight)
+                    <img src="{{ $logoLight }}" alt="Logo" class="h-9 w-auto max-w-[72px] object-contain">
+                @else
+                    <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-[#1E40AF] text-sm font-black text-white">C</span>
+                @endif
+                <span class="min-w-0">
+                    <span class="block truncate text-[13px] font-bold leading-tight">{{ $companyName }}</span>
+                    <span class="block text-[10px] text-slate-500">Sistem Persuratan Digital</span>
+                </span>
+            </a>
+            <a href="{{ route('login') }}" class="ui-btn ui-btn-primary ui-btn-sm">Masuk</a>
         </div>
-    </nav>
+    </header>
 
-    <!-- Main Content -->
-    <main class="flex-grow w-full py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
-        <div class="max-w-3xl mx-auto w-full">
-            
-            <!-- Hero Title -->
-            <div class="text-center mb-8 sm:mb-12">
-                <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl leading-tight mb-3 sm:mb-4 transition-colors">
-                    Layanan Persuratan <span style="color: var(--primary-color, #1d4ed8)">Digital</span>
-                </h1>
-                <p class="text-base sm:text-lg text-gray-500 dark:text-gray-400 px-2 sm:px-0 transition-colors">
-                    Lacak status surat dan verifikasi keaslian dokumen resmi secara mudah, aman, dan real-time.
-                </p>
-            </div>
+    <main class="mx-auto w-full max-w-4xl px-4 pb-12 pt-8 sm:px-6 sm:pt-12">
+        <div class="mx-auto max-w-2xl text-center">
+            <h1 class="text-[26px] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl">
+                Lacak surat &amp; verifikasi dokumen resmi
+            </h1>
+            <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-500 sm:text-[15px]">
+                Pantau status surat dengan nomor surat atau agenda, dan periksa keaslian tanda tangan elektronik melalui kode QR.
+            </p>
+        </div>
 
-            <!-- Main Interactive Card -->
-            <div class="bg-white dark:bg-slate-800 shadow-2xl rounded-3xl overflow-hidden border border-gray-100 dark:border-slate-700 relative transition-colors duration-300">
-                
-                @if($resultMasuk || $resultKeluar || $verificationResult)
-                    <!-- RESULT VIEW -->
-                    <div class="p-6 sm:p-10">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 sm:mb-8 pb-4 border-b border-gray-100 dark:border-slate-700 gap-4 transition-colors">
-                            <h3 class="text-lg sm:text-xl font-bold text-gray-900 dark:text-white flex items-center transition-colors">
-                                @if($verificationResult)
-                                    <svg class="w-6 h-6 text-green-500 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                                    Dokumen Terverifikasi
+        <div class="mx-auto mt-7 max-w-2xl">
+            @if($resultMasuk || $resultKeluar || $verificationResult)
+                {{-- HASIL --}}
+                <section class="ui-card overflow-hidden">
+                    <div class="ui-card-head">
+                        <div class="flex min-w-0 items-center gap-2.5">
+                            @if($verificationResult)
+                                @if($verificationValid)
+                                    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
+                                        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                                    </span>
+                                    <h2 class="truncate text-sm font-bold text-slate-900">Dokumen Terverifikasi</h2>
                                 @else
-                                    <svg class="w-6 h-6 mr-2 flex-shrink-0" style="color: var(--primary-color, #1d4ed8)" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                                    Info {{ $resultMasuk ? 'Surat Masuk' : 'Surat Keluar' }}
+                                    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-rose-50 text-rose-600">
+                                        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                                    </span>
+                                    <h2 class="truncate text-sm font-bold text-slate-900">Dokumen Tidak Valid</h2>
                                 @endif
-                            </h3>
-                            <button wire:click="$set('resultMasuk', null); $set('resultKeluar', null); $set('verificationResult', null)" class="inline-flex items-center justify-center px-4 py-2 text-sm font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-slate-700 rounded-full hover:bg-gray-200 dark:hover:bg-slate-600 transition-colors w-full sm:w-auto">
-                                &larr; Pencarian Baru
-                            </button>
+                            @else
+                                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-[#1E40AF]">
+                                    <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+                                </span>
+                                <h2 class="truncate text-sm font-bold text-slate-900">Info {{ $resultMasuk ? 'Surat Masuk' : 'Surat Keluar' }}</h2>
+                            @endif
                         </div>
+                        <button type="button" wire:click="$set('resultMasuk', null); $set('resultKeluar', null); $set('verificationResult', null); $set('verificationValid', false)"
+                                class="ui-btn ui-btn-secondary ui-btn-sm">Pencarian baru</button>
+                    </div>
 
+                    <div class="p-4 sm:p-6">
                         @if($resultMasuk)
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                <div class="bg-gray-50 dark:bg-slate-700/50 rounded-2xl p-5 border border-gray-100 dark:border-slate-700 transition-colors">
-                                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Nomor Surat</label>
-                                    <p class="text-base font-bold text-gray-900 dark:text-white m-0 break-words">{{ $resultMasuk->nomor_surat }}</p>
+                            <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div class="rounded-xl bg-slate-50 p-3.5">
+                                    <dt class="text-[11px] font-medium text-slate-500">Nomor surat</dt>
+                                    <dd class="mt-0.5 break-words text-sm font-bold text-slate-900">{{ $resultMasuk->nomor_surat }}</dd>
                                 </div>
-                                <div class="bg-gray-50 dark:bg-slate-700/50 rounded-2xl p-5 border border-gray-100 dark:border-slate-700 transition-colors">
-                                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Status</label>
-                                    <p class="text-base font-bold m-0 break-words {{ ($resultMasuk->statusSurat?->nama === 'Signed' || $resultMasuk->status === 'Signed') ? 'text-green-600 dark:text-green-400' : 'text-gray-900 dark:text-white' }}" {{ (!($resultMasuk->statusSurat?->nama === 'Signed' || $resultMasuk->status === 'Signed')) ? 'style=color:var(--primary-color,#1d4ed8)' : '' }}>
-                                        {{ $resultMasuk->statusSurat?->nama ?? $resultMasuk->status }}
-                                    </p>
+                                <div class="rounded-xl bg-slate-50 p-3.5">
+                                    <dt class="text-[11px] font-medium text-slate-500">Status</dt>
+                                    <dd class="mt-0.5"><span class="ui-badge ui-badge-info">{{ $resultMasuk->statusSurat?->nama ?? $resultMasuk->status }}</span></dd>
                                 </div>
-                                <div class="sm:col-span-2 bg-gray-50 dark:bg-slate-700/50 rounded-2xl p-5 border border-gray-100 dark:border-slate-700 transition-colors">
-                                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Perihal</label>
-                                    <p class="text-base font-medium text-gray-900 dark:text-white m-0 break-words">{{ $resultMasuk->perihal }}</p>
+                                <div class="rounded-xl bg-slate-50 p-3.5 sm:col-span-2">
+                                    <dt class="text-[11px] font-medium text-slate-500">Perihal</dt>
+                                    <dd class="mt-0.5 break-words text-sm font-semibold text-slate-800">{{ $resultMasuk->perihal }}</dd>
                                 </div>
-                            </div>
+                            </dl>
                         @elseif($resultKeluar)
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                <div class="bg-gray-50 dark:bg-slate-700/50 rounded-2xl p-5 border border-gray-100 dark:border-slate-700 transition-colors">
-                                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Nomor Surat</label>
-                                    <p class="text-base font-bold text-gray-900 dark:text-white m-0 break-words">{{ $resultKeluar->nomor_surat }}</p>
+                            <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div class="rounded-xl bg-slate-50 p-3.5">
+                                    <dt class="text-[11px] font-medium text-slate-500">Nomor surat</dt>
+                                    <dd class="mt-0.5 break-words text-sm font-bold text-slate-900">{{ $resultKeluar->nomor_surat }}</dd>
                                 </div>
-                                <div class="bg-gray-50 dark:bg-slate-700/50 rounded-2xl p-5 border border-gray-100 dark:border-slate-700 transition-colors">
-                                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Status</label>
-                                    <p class="text-base font-bold m-0 break-words" style="color: var(--primary-color, #1d4ed8)">{{ $resultKeluar->status }}</p>
+                                <div class="rounded-xl bg-slate-50 p-3.5">
+                                    <dt class="text-[11px] font-medium text-slate-500">Status</dt>
+                                    <dd class="mt-0.5"><span class="ui-badge ui-badge-info">{{ $resultKeluar->status }}</span></dd>
                                 </div>
-                                <div class="sm:col-span-2 bg-gray-50 dark:bg-slate-700/50 rounded-2xl p-5 border border-gray-100 dark:border-slate-700 transition-colors">
-                                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Perihal</label>
-                                    <p class="text-base font-medium text-gray-900 dark:text-white m-0 break-words">{{ $resultKeluar->perihal }}</p>
+                                <div class="rounded-xl bg-slate-50 p-3.5 sm:col-span-2">
+                                    <dt class="text-[11px] font-medium text-slate-500">Perihal</dt>
+                                    <dd class="mt-0.5 break-words text-sm font-semibold text-slate-800">{{ $resultKeluar->perihal }}</dd>
                                 </div>
-                            </div>
+                            </dl>
                         @elseif($verificationResult)
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                <div class="bg-gray-50 dark:bg-slate-700/50 rounded-2xl p-5 border border-gray-100 dark:border-slate-700 transition-colors">
-                                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Nomor Surat</label>
-                                    <p class="text-base font-bold text-gray-900 dark:text-white m-0 break-words">{{ $verificationResult->nomor_surat }}</p>
+                            <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div class="rounded-xl bg-slate-50 p-3.5">
+                                    <dt class="text-[11px] font-medium text-slate-500">Nomor surat</dt>
+                                    <dd class="mt-0.5 break-words text-sm font-bold text-slate-900">{{ $verificationResult->nomor_surat }}</dd>
                                 </div>
-                                <div class="bg-gray-50 dark:bg-slate-700/50 rounded-2xl p-5 border border-gray-100 dark:border-slate-700 transition-colors">
-                                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Tanggal</label>
-                                    <p class="text-base font-bold text-gray-900 dark:text-white m-0 break-words">{{ $verificationResult->tanggal_surat->format('d M Y') }}</p>
+                                <div class="rounded-xl bg-slate-50 p-3.5">
+                                    <dt class="text-[11px] font-medium text-slate-500">Tanggal</dt>
+                                    <dd class="mt-0.5 text-sm font-semibold text-slate-800">{{ $verificationResult->tanggal_surat->format('d M Y') }}</dd>
                                 </div>
-                                <div class="sm:col-span-2 bg-gray-50 dark:bg-slate-700/50 rounded-2xl p-5 border border-gray-100 dark:border-slate-700 transition-colors">
-                                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Penandatangan</label>
-                                    <p class="text-base font-bold text-gray-900 dark:text-white m-0 break-words">{{ $verificationResult->penandatangan?->name ?? '-' }}</p>
+                                <div class="rounded-xl bg-slate-50 p-3.5 sm:col-span-2">
+                                    <dt class="text-[11px] font-medium text-slate-500">Penandatangan</dt>
+                                    <dd class="mt-0.5 text-sm font-semibold text-slate-800">{{ $verificationResult->penandatangan?->name ?? '—' }}</dd>
                                 </div>
-                                <div class="sm:col-span-2 bg-green-50 dark:bg-green-900/30 rounded-2xl p-5 border border-green-200 dark:border-green-800/50 flex items-start sm:items-center space-x-4 transition-colors">
-                                    <div class="bg-green-100 dark:bg-green-800 p-2 rounded-full flex-shrink-0 mt-1 sm:mt-0 transition-colors">
-                                        <svg class="w-6 h-6 text-green-600 dark:text-green-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                                @if($verificationValid)
+                                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 sm:col-span-2">
+                                        <p class="text-sm font-bold text-emerald-800">Tanda Tangan Elektronik Sah</p>
+                                        <p class="mt-0.5 text-xs text-emerald-700">Dokumen ditandatangani pada {{ $verificationResult->signed_at?->format('d M Y H:i') ?? '—' }}.</p>
                                     </div>
-                                    <div>
-                                        <p class="text-sm font-bold text-green-900 dark:text-green-300 mb-1 transition-colors">Tanda Tangan Elektronik Sah</p>
-                                        <p class="text-xs text-green-700 dark:text-green-400 m-0 transition-colors">Dokumen telah ditandatangani pada {{ $verificationResult->signed_at?->format('d M Y H:i') ?? '-' }}</p>
+                                @else
+                                    <div class="rounded-xl border border-rose-200 bg-rose-50 p-3.5 sm:col-span-2">
+                                        <p class="text-sm font-bold text-rose-800">Tanda Tangan Elektronik Tidak Valid</p>
+                                        <p class="mt-0.5 text-xs text-rose-700">Dokumen belum final atau tanda tangannya tidak dapat diverifikasi.</p>
                                     </div>
-                                </div>
-                            </div>
+                                @endif
+                            </dl>
                         @endif
                     </div>
-
-                @else
-                    <!-- FORMS VIEW -->
-                    <!-- Tabs Header -->
-                    <div class="flex border-b border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 transition-colors">
-                        <button wire:click="setActiveTab('tracking')" class="flex-1 py-4 sm:py-5 px-4 text-sm font-bold transition-all focus:outline-none {{ $activeTab === 'tracking' ? 'bg-white dark:bg-slate-800 shadow-[0_-2px_0_0_currentColor_inset] text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-white dark:hover:bg-slate-700/50' }}" {!! $activeTab === 'tracking' ? 'style="box-shadow: inset 0 -3px 0 0 var(--primary-color, #1d4ed8); color: var(--primary-color, #1d4ed8)"' : '' !!}>
+                </section>
+            @else
+                {{-- FORM --}}
+                <section class="ui-card overflow-hidden">
+                    <div class="grid grid-cols-2 border-b border-slate-100 bg-slate-50/70 p-1.5" role="tablist">
+                        <button type="button" role="tab" aria-selected="{{ $activeTab === 'tracking' ? 'true' : 'false' }}"
+                                wire:click="setActiveTab('tracking')"
+                                class="min-h-11 rounded-xl px-3 text-[13px] font-bold transition-colors {{ $activeTab === 'tracking' ? 'bg-white text-[#1E40AF] shadow-sm' : 'text-slate-500 hover:text-slate-700' }}">
                             Lacak Dokumen
                         </button>
-                        <button wire:click="setActiveTab('verification')" class="flex-1 py-4 sm:py-5 px-4 text-sm font-bold transition-all focus:outline-none {{ $activeTab === 'verification' ? 'bg-white dark:bg-slate-800 shadow-[0_-2px_0_0_currentColor_inset] text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-white dark:hover:bg-slate-700/50' }}" {!! $activeTab === 'verification' ? 'style="box-shadow: inset 0 -3px 0 0 var(--primary-color, #1d4ed8); color: var(--primary-color, #1d4ed8)"' : '' !!}>
+                        <button type="button" role="tab" aria-selected="{{ $activeTab === 'verification' ? 'true' : 'false' }}"
+                                wire:click="setActiveTab('verification')"
+                                class="min-h-11 rounded-xl px-3 text-[13px] font-bold transition-colors {{ $activeTab === 'verification' ? 'bg-white text-[#1E40AF] shadow-sm' : 'text-slate-500 hover:text-slate-700' }}">
                             Verifikasi QR
                         </button>
                     </div>
 
-                    <div class="p-6 sm:p-10 bg-white dark:bg-slate-800 transition-colors duration-300">
-                        @if($activeTab === 'tracking')
-                            <form wire:submit.prevent="performSearch" class="space-y-6 sm:space-y-8">
-                                <div>
-                                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-widest mb-3 transition-colors">Nomor Surat / Agenda</label>
-                                    <input wire:model.defer="search" type="text" 
-                                        class="block w-full px-5 py-4 text-base text-gray-900 dark:text-white bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-2xl focus:ring-2 focus:border-transparent transition-all shadow-sm focus:outline-none" style="--tw-ring-color: var(--primary-color, #1d4ed8);"
-                                        placeholder="Contoh: 001/EXT/2026">
-                                </div>
-                                <button type="submit" wire:loading.attr="disabled" class="w-full flex justify-center py-4 px-8 border border-transparent rounded-full shadow-lg text-base sm:text-lg font-black text-white hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-offset-2 dark:focus:ring-offset-slate-800 transition-all duration-300 transform hover:scale-[1.02] active:scale-95 disabled:opacity-50" style="background-color: var(--primary-color, #1d4ed8); --tw-ring-color: var(--primary-color, #1d4ed8);">
-                                    <span wire:loading.remove wire:target="performSearch">Lacak Sekarang</span>
-                                    <span wire:loading wire:target="performSearch">Mencari...</span>
-                                </button>
-                                
+                    @if($activeTab === 'tracking')
+                        <form wire:submit.prevent="performSearch" class="rb-form space-y-4 p-4 sm:p-6">
+                            <div>
+                                <label for="search">Nomor surat / nomor agenda</label>
+                                <input id="search" wire:model.defer="search" type="text" placeholder="Contoh: 001/EXT/2026"
+                                       class="ui-input !min-h-[48px] !text-base" autocomplete="off">
                                 @if (session()->has('error'))
-                                    <div class="mt-4 p-4 bg-red-50 dark:bg-red-900/30 border-l-4 border-red-400 rounded-r-2xl shadow-sm transition-colors">
-                                        <div class="flex items-center">
-                                            <svg class="h-5 w-5 text-red-400 dark:text-red-500 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                                            <p class="text-sm font-bold text-red-800 dark:text-red-200 m-0">{{ session('error') }}</p>
-                                        </div>
-                                    </div>
+                                    <p class="mt-2 flex items-center gap-1.5 text-xs font-semibold text-rose-600">
+                                        <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                                        {{ session('error') }}
+                                    </p>
                                 @endif
-                            </form>
-                        @elseif($activeTab === 'verification')
-                            <!-- Direct QR Camera -->
-                            <div x-data="{
+                            </div>
+                            <button type="submit" wire:loading.attr="disabled" class="ui-btn ui-btn-primary ui-btn-block !min-h-[48px]">
+                                <span wire:loading.remove wire:target="performSearch">Lacak surat</span>
+                                <span wire:loading wire:target="performSearch">Mencari…</span>
+                            </button>
+                            <p class="text-center text-[11px] leading-relaxed text-slate-400">
+                                Pencarian publik hanya menampilkan naskah bersifat terbuka.
+                            </p>
+                        </form>
+                    @elseif($activeTab === 'verification')
+                        <div x-data="{
                                 scanner: null,
                                 init() {
-                                    if (typeof Html5Qrcode === 'undefined') {
-                                        // Wait for script to load
-                                        setTimeout(() => this.init(), 500);
-                                        return;
-                                    }
+                                    if (typeof Html5Qrcode === 'undefined') { setTimeout(() => this.init(), 400); return; }
                                     this.startScanner();
                                 },
                                 startScanner() {
                                     if (!this.scanner) {
                                         this.scanner = new Html5Qrcode('qr-reader-direct');
                                         this.scanner.start(
-                                            { facingMode: 'environment' }, 
-                                            { fps: 10, qrbox: { width: 250, height: 250 } }, 
+                                            { facingMode: 'environment' },
+                                            { fps: 10 },
                                             (decodedText) => {
                                                 this.stopScanner();
                                                 @this.set('verificationCode', decodedText);
                                                 @this.call('verifyDocument');
                                             }
-                                        ).catch(err => console.error('Error starting scanner:', err));
+                                        ).catch(err => console.error('Kamera gagal dimulai:', err));
                                     }
                                 },
                                 stopScanner() {
                                     if (this.scanner) {
-                                        this.scanner.stop().then(() => {
-                                            this.scanner.clear();
-                                            this.scanner = null;
-                                        }).catch(e => console.error(e));
+                                        this.scanner.stop().then(() => { this.scanner.clear(); this.scanner = null; }).catch(() => {});
                                     }
                                 }
-                            }" x-init="init()" x-on:livewire:navigating.window="stopScanner()" class="space-y-6 sm:space-y-8">
-                                
-                                <div class="text-center">
-                                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Pindai QR Code Dokumen</h3>
-                                    <p class="text-sm text-gray-500 dark:text-gray-400">Arahkan kamera ke QR Code yang terdapat pada surat fisik Anda.</p>
-                                </div>
-
-                                <div class="w-full max-w-md mx-auto">
-                                    <div wire:ignore id="qr-reader-direct" class="w-full bg-black min-h-[300px] flex items-center justify-center rounded-3xl overflow-hidden shadow-inner border-4 border-gray-100 dark:border-slate-700"></div>
-                                </div>
-
-                                <!-- Hidden input just in case Livewire needs it internally, though @this.set is used -->
-                                <input type="hidden" wire:model.defer="verificationCode" id="verificationCode">
-
-                                @if (session()->has('verification_error'))
-                                    <div class="mt-4 p-4 bg-red-50 dark:bg-red-900/30 border-l-4 border-red-400 rounded-r-2xl shadow-sm transition-colors">
-                                        <div class="flex items-center">
-                                            <svg class="h-5 w-5 text-red-400 dark:text-red-500 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                                            <p class="text-sm font-bold text-red-800 dark:text-red-200 m-0">{{ session('verification_error') }}</p>
-                                        </div>
-                                    </div>
-                                @endif
+                            }" x-init="init()" x-on:livewire:navigating.window="stopScanner()" class="space-y-4 p-4 sm:p-6">
+                            <div class="text-center">
+                                <h2 class="text-sm font-bold text-slate-900">Pindai QR pada dokumen</h2>
+                                <p class="mt-1 text-xs leading-relaxed text-slate-500">Arahkan kamera ke kode QR pada surat fisik untuk memeriksa keaslian tanda tangan elektronik.</p>
                             </div>
-                        @endif
-                    </div>
-                @endif
-            </div>
 
-            <!-- Quick Link / Ext -->
-            <div class="mt-8 text-center px-4 flex flex-col sm:flex-row justify-center gap-4">
-                <a href="{{ route('public.surat-masuk') }}" class="group inline-flex items-center text-sm font-bold text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors bg-white dark:bg-slate-800 px-5 py-3 rounded-full shadow-sm border border-gray-100 dark:border-slate-700 hover:shadow-md">
-                    <span class="mr-2" style="color: var(--primary-color, #1d4ed8)">+</span> Input Surat Masuk Eksternal
-                    <svg class="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                            <div wire:ignore id="qr-reader-direct" class="mx-auto min-h-[200px] w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-slate-900"></div>
+
+                            <input type="hidden" wire:model.defer="verificationCode" id="verificationCode">
+
+                            @if (session()->has('verification_error'))
+                                <p class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs font-semibold text-rose-700">{{ session('verification_error') }}</p>
+                            @endif
+                        </div>
+                    @endif
+                </section>
+            @endif
+
+            {{-- Tautan layanan --}}
+            <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                <a href="{{ route('public.surat-masuk') }}" class="ui-card flex items-center gap-3 p-4 transition hover:border-blue-200 hover:bg-white">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#1E40AF]">
+                        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.9" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H6.911a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661Z"/></svg>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-sm font-bold text-slate-800">Input surat masuk eksternal</span>
+                        <span class="block text-xs text-slate-500">Kirim dokumen resmi ke sekretariat</span>
+                    </span>
                 </a>
-                <a href="{{ route('public.buku-tamu') }}" class="group inline-flex items-center text-sm font-bold text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors bg-white dark:bg-slate-800 px-5 py-3 rounded-full shadow-sm border border-gray-100 dark:border-slate-700 hover:shadow-md">
-                    <span class="mr-2" style="color: var(--primary-color, #1d4ed8)">📖</span> Isi Buku Tamu
-                    <svg class="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                <a href="{{ route('public.buku-tamu') }}" class="ui-card flex items-center gap-3 p-4 transition hover:border-blue-200 hover:bg-white">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#1E40AF]">
+                        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.9" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.114-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-sm font-bold text-slate-800">Isi buku tamu</span>
+                        <span class="block text-xs text-slate-500">Catat kunjungan Anda ke kantor</span>
+                    </span>
                 </a>
             </div>
-            
         </div>
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-white dark:bg-slate-800 border-t border-gray-100 dark:border-slate-700 py-6 sm:py-8 flex-shrink-0 mt-auto transition-colors duration-300">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p class="text-xs sm:text-sm font-medium text-gray-400 dark:text-gray-500 m-0 transition-colors">
-                &copy; {{ date('Y') }} {{ $companyName }}. Hak Cipta Dilindungi.
-            </p>
-            <div class="text-xs sm:text-sm font-medium text-gray-400 dark:text-gray-500 flex items-center justify-center transition-colors">
-                Powered by <strong class="text-gray-700 dark:text-gray-300 ml-1">CARIK<span style="color: var(--primary-color, #1d4ed8)">APP</span></strong>
-            </div>
-        </div>
+    <footer class="mx-auto w-full max-w-4xl px-4 pb-8 text-center text-[11px] text-slate-400">
+        {{ $companyName }} · Sistem Informasi Persuratan Digital
     </footer>
 
-    <!-- Scripts -->
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 </div>

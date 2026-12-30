@@ -2,7 +2,7 @@
 
 @section('content')
     @if($jumlah === 0)
-        <div class="rounded-xl bg-white px-6 py-20 text-center shadow-sm">
+        <div class="ui-card ui-empty">
             <div class="mx-auto flex max-w-sm flex-col items-center">
                 <div class="grid size-16 place-items-center rounded-full bg-emerald-50">
                     <svg class="size-8 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -27,7 +27,7 @@
 
             <div class="space-y-3">
                 @foreach($masuk as $s)
-                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 ui-card p-4">
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-sm font-semibold text-slate-800">{{ $s->perihal }}</p>
                             <p class="truncate text-xs text-slate-500">
@@ -42,13 +42,13 @@
                             </span>
 
                             <a href="{{ route('panel.'.$panel.'.resource.show', ['resource' => 'surat-masuk', 'record' => $s->id]) }}"
-                               class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+                               class="ui-btn ui-btn-secondary ui-btn-sm">
                                 Periksa
                             </a>
 
                             <form method="POST" action="{{ route('panel.'.$panel.'.approval.advance', $s->id) }}">
                                 @csrf
-                                <button class="rounded-lg bg-blue-800 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-900">
+                                <button class="ui-btn ui-btn-primary ui-btn-sm">
                                     Setujui
                                 </button>
                             </form>
@@ -69,7 +69,7 @@
 
             <div class="space-y-3">
                 @foreach($keluar as $s)
-                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 ui-card p-4">
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-sm font-semibold text-slate-800">{{ $s->perihal }}</p>
                             <p class="truncate text-xs text-slate-500">
@@ -84,14 +84,14 @@
                             </span>
 
                             <a href="{{ route('panel.'.$panel.'.resource.show', ['resource' => 'surat-keluar', 'record' => $s->id]) }}"
-                               class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+                               class="ui-btn ui-btn-secondary ui-btn-sm">
                                 Periksa
                             </a>
 
                             @if($s->penandatangan_id === auth()->id())
                                 <form method="POST" action="{{ route('panel.'.$panel.'.approval.sign', $s->id) }}">
                                     @csrf
-                                    <button class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700">
+                                    <button class="ui-btn ui-btn-success ui-btn-sm">
                                         Tandatangani
                                     </button>
                                 </form>

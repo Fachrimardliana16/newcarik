@@ -35,15 +35,24 @@ class FileController extends Controller
     {
         [$record, $path] = $this->authorizePath($request);
 
+        $isMerged = $record instanceof \App\Models\SuratKeluar
+            && $record->dokumen_template_path === $path;
+        $name = $isMerged
+            ? (preg_replace('/[^A-Za-z0-9._-]/', '-', 'surat-'.($record->nomor_surat ?: $record->id)).'.docx')
+            : $this->safeDownloadName($record, $path);
+        $mime = $isMerged
+            ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            : ($record->mime_type ?? null);
+
         return FileEncryptionService::decryptedResponse(
             $path,
-            $this->safeDownloadName($record, $path),
+            $name,
             (bool) ($record->is_compressed ?? false),
             // Serve the real MIME type rather than a neutral blob. A browser that
             // receives application/octet-stream opens a PDF in a text editor and
             // tells the user the file is corrupt; the original type is safe here
             // because the response is an attachment, never rendered on our origin.
-            $record->mime_type ?? null,
+            $mime,
         );
     }
 
@@ -65,9 +74,54 @@ class FileController extends Controller
         }
 
         $mimeType = $this->previewMimeType($path, $record->mime_type ?? null);
+        $originalName = (string) ($record->original_name ?? '');
+        $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        $mimeRecord = strtolower((string) ($record->mime_type ?? ''));
+
+        $jenis = 'other';
+        $rawUrl = null;
+        $docxHtml = null;
+
+        if (str_contains($mimeRecord, 'wordprocessingml') || $ext === 'docx') {
+            $jenis = 'docx';
+            $docxHtml = \App\Services\DocxTemplateService::toHtml($content);
+        } elseif ($mimeType === 'application/pdf') {
+            $jenis = 'pdf';
+            $rawUrl = route('file.preview.raw', ['path' => $path]);
+        } elseif (in_array($mimeType, self::INLINE_MIME_TYPES, true)) {
+            $jenis = 'image';
+            $rawUrl = route('file.preview.raw', ['path' => $path]);
+        }
+
+        return response()->view('file-preview', [
+            'nama' => $this->safeDownloadName($record, $path),
+            'mime' => $mimeRecord ?: $mimeType,
+            'ukuran' => strlen($content),
+            'jenis' => $jenis,
+            'rawUrl' => $rawUrl,
+            'docxHtml' => $docxHtml,
+            'downloadUrl' => route('file.download', ['path' => $path]),
+        ]);
+    }
+
+    /**
+     * Isi mentah berkas untuk ditanam di halaman pratinjau HTML (PDF/gambar).
+     * Tetap dibatasi MIME aman + header sandbox.
+     */
+    public function previewRaw(Request $request)
+    {
+        [$record, $path] = $this->authorizePath($request);
+
+        $content = FileEncryptionService::decrypt($path, (bool) ($record->is_compressed ?? false));
+
+        if ($content === null || $content === '') {
+            abort(404);
+        }
+
+        $mimeType = $this->previewMimeType($path, $record->mime_type ?? null);
 
         if (! in_array($mimeType, self::INLINE_MIME_TYPES, true)) {
-            abort(406, 'This file type cannot be previewed');
+            abort(404);
         }
 
         return response($content)

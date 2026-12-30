@@ -2,13 +2,13 @@
 
 @section('actions')
     <a href="{{ route('panel.superadmin.exception') }}"
-       class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">
+       class="ui-btn ui-btn-secondary ui-btn-sm">
         Segarkan
     </a>
     <form method="POST" action="{{ route('panel.superadmin.exception.clear') }}"
           onsubmit="return confirm('Kosongkan seluruh isi berkas log?')">
         @csrf @method('DELETE')
-        <button class="inline-flex items-center rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-rose-700">
+        <button class="inline-flex items-center ui-btn ui-btn-danger ui-btn-sm">
             Bersihkan log
         </button>
     </form>
@@ -18,7 +18,7 @@
     {{-- Ringkasan --}}
     <div class="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @foreach($info as $k => $v)
-            <div class="rounded-xl bg-white px-4 py-3 shadow-sm">
+            <div class="ui-card p-3.5">
                 <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ $k }}</p>
                 <p class="mt-0.5 truncate text-sm font-semibold text-slate-800" title="{{ $v }}">{{ $v }}</p>
             </div>
@@ -26,7 +26,7 @@
     </div>
 
     {{-- Filter --}}
-    <form method="GET" class="mb-5 flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-sm">
+    <form method="GET" class="mb-5 flex flex-wrap items-end gap-3 ui-card p-4">
         <div class="min-w-0 flex-1">
             <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Cari pesan</label>
             <input type="search" name="q" value="{{ $cari }}" placeholder="mis. sqlite, route, timeout"
@@ -45,7 +45,7 @@
             </select>
         </div>
 
-        <button class="rounded-lg bg-blue-800 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-900">Terapkan</button>
+        <button class="ui-btn ui-btn-primary ui-btn-sm">Terapkan</button>
 
         @if($cari !== '' || $tingkat !== '')
             <a href="{{ route('panel.superadmin.exception') }}" class="text-xs font-semibold text-slate-500 hover:text-rose-600">Reset</a>
@@ -53,7 +53,7 @@
     </form>
 
     {{-- Daftar --}}
-    <div class="overflow-x-auto rounded-xl bg-white shadow-sm">
+    <div class="ui-table-wrap">
         <table class="rb-table text-left text-sm">
             <thead>
                 <tr>

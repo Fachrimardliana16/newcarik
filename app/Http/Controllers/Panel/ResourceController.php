@@ -20,9 +20,13 @@ use Illuminate\View\View;
  */
 class ResourceController extends Controller
 {
-    public function index(Request $request, string $resource): View
+    public function index(Request $request, string $resource): View|RedirectResponse
     {
         [$panel, $def, $model] = $this->resolve($request, $resource);
+
+        if (($def['hidden_menu'] ?? false) === true && $resource === 'splaner') {
+            return redirect()->route("panel.{$panel}.kalender");
+        }
 
         Gate::authorize('viewAny', $model);
 
@@ -45,8 +49,62 @@ class ResourceController extends Controller
                     => $query->where(fn ($q) => $q->where('kepada_user_id', $uid)
                         ->orWhere('dari_user_id', $uid)),
 
+                $model instanceof \App\Models\NotaDinas
+                    => $query->where(fn ($q) => $q->where('created_by', $uid)
+                        ->orWhere('tujuan_user_id', $uid)),
+
                 default => null,
             };
+        }
+
+        $base = clone $query;
+        $statCards = [];
+
+        if ($resource === 'surat-masuk') {
+            $sudahStatus = ['Didisposisi', 'Diproses', 'Selesai'];
+
+            $statCards = [
+                ['label' => 'Surat Masuk Bulan Ini', 'value' => (clone $base)
+                    ->whereYear('tanggal_diterima', now()->year)
+                    ->whereMonth('tanggal_diterima', now()->month)->count(), 'tone' => 'slate'],
+                ['label' => 'Sudah Disposisi', 'value' => (clone $base)
+                    ->where(fn ($q) => $q->whereHas('disposisis')->orWhereIn('status', $sudahStatus))
+                    ->count(), 'tone' => 'emerald'],
+                ['label' => 'Belum Disposisi', 'value' => (clone $base)
+                    ->whereDoesntHave('disposisis')
+                    ->whereNotIn('status', $sudahStatus)
+                    ->count(), 'tone' => 'amber'],
+            ];
+        } elseif ($resource === 'surat-keluar') {
+            $statCards = [
+                ['label' => 'Surat Keluar Bulan Ini', 'value' => (clone $base)
+                    ->whereYear('tanggal_surat', now()->year)
+                    ->whereMonth('tanggal_surat', now()->month)->count(), 'tone' => 'slate'],
+                ['label' => 'Menunggu TTD', 'value' => (clone $base)
+                    ->where('status', 'Menunggu TTD')->count(), 'tone' => 'amber'],
+                ['label' => 'Selesai', 'value' => (clone $base)
+                    ->where('status', 'Selesai')->count(), 'tone' => 'emerald'],
+            ];
+        } elseif ($resource === 'nota-dinas') {
+            $statCards = [
+                ['label' => 'Nota Dinas Bulan Ini', 'value' => (clone $base)
+                    ->whereYear('tanggal', now()->year)
+                    ->whereMonth('tanggal', now()->month)->count(), 'tone' => 'slate'],
+                ['label' => 'Draft', 'value' => (clone $base)
+                    ->where('status', 'Draft')->count(), 'tone' => 'amber'],
+                ['label' => 'Disetujui', 'value' => (clone $base)
+                    ->where('status', 'Disetujui')->count(), 'tone' => 'emerald'],
+            ];
+        } elseif ($resource === 'disposisi') {
+            $statCards = [
+                ['label' => 'Disposisi Bulan Ini', 'value' => (clone $base)
+                    ->whereYear('created_at', now()->year)
+                    ->whereMonth('created_at', now()->month)->count(), 'tone' => 'slate'],
+                ['label' => 'Belum Selesai', 'value' => (clone $base)
+                    ->whereNotIn('status', ['Selesai', 'Dikembalikan'])->count(), 'tone' => 'amber'],
+                ['label' => 'Selesai', 'value' => (clone $base)
+                    ->where('status', 'Selesai')->count(), 'tone' => 'emerald'],
+            ];
         }
 
         $relations = collect(array_keys($def['columns']))
@@ -79,6 +137,21 @@ class ResourceController extends Controller
             $query->whereHas('statusSurat', fn ($q) => $q->where('nama', $status));
         }
 
+        if ($resource === 'surat-masuk' && in_array($request->query('disposisi'), ['sudah', 'belum'], true)) {
+            $sudahStatus = ['Didisposisi', 'Diproses', 'Selesai'];
+
+            if ($request->query('disposisi') === 'sudah') {
+                $query->where(fn ($q) => $q->whereHas('disposisis')->orWhereIn('status', $sudahStatus));
+            } else {
+                $query->whereDoesntHave('disposisis')->whereNotIn('status', $sudahStatus);
+            }
+        }
+
+        if (in_array($request->query('sifat'), ['Biasa', 'Segera', 'Sangat Segera', 'Rahasia'], true)
+            && Schema::hasColumn($model->getTable(), 'sifat')) {
+            $query->where('sifat', $request->query('sifat'));
+        }
+
         foreach (['dari' => '>=', 'sampai' => '<='] as $param => $op) {
             $tanggal = $request->query($param);
 
@@ -94,12 +167,19 @@ class ResourceController extends Controller
             }
         }
 
+        $perPage = (int) $request->query('per_page', 20);
+        if (! in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 20;
+        }
+
         return view('panel.resources.index', [
             'panel' => $panel,
             'resource' => $resource,
             'def' => $def,
-            'rows' => $query->latest()->paginate(20)->withQueryString(),
+            'rows' => $query->latest()->paginate($perPage)->withQueryString(),
             'search' => $search,
+            'perPage' => $perPage,
+            'statCards' => $statCards,
         ]);
     }
 
@@ -115,6 +195,8 @@ class ResourceController extends Controller
             'def' => $def,
             'record' => null,
             'opsi' => $this->opsi($def),
+            'templateFields' => \App\Models\TemplateSurat::query()
+                ->get()->mapWithKeys(fn ($t) => [$t->id => $t->fields])->all(),
         ]);
     }
 
@@ -128,6 +210,7 @@ class ResourceController extends Controller
         $this->validasiBerkas($def, $request);
 
         $record = $def['model']::create($this->lengkapi($def, $data, $request));
+        $this->afterSave($record, $def, $request);
 
         return redirect()
             ->route("panel.{$panel}.resource.index", $resource)
@@ -169,7 +252,8 @@ class ResourceController extends Controller
         $data = $request->validate($this->rules($def));
         $this->validasiBerkas($def, $request);
 
-        $row->update($this->lengkapi($def, $data, $request));
+        $row->update($this->lengkapi($def, $data, $request, $row));
+        $this->afterSave($row, $def, $request);
 
         return redirect()
             ->route("panel.{$panel}.resource.index", $resource)
@@ -224,6 +308,10 @@ class ResourceController extends Controller
             $rules[$name] = $rule;
         }
 
+        if (is_a($def['model'], \App\Models\SuratKeluar::class, true)) {
+            $rules['template_fields'] = ['nullable', 'array'];
+        }
+
         return $rules;
     }
 
@@ -267,9 +355,11 @@ class ResourceController extends Controller
                 ]);
             }
 
-            if (! $this->berkasSah($file, (string) $rule)) {
+            $jenis = self::jenisDiizinkan($def, $name);
+
+            if (! \App\Support\BerkasAman::sah($file, $jenis)) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    $name => 'Isi berkas bukan PDF yang sah.',
+                    $name => \App\Support\BerkasAman::alasan($file, $jenis),
                 ]);
             }
         }
@@ -283,7 +373,7 @@ class ResourceController extends Controller
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function lengkapi(array $def, array $data, Request $request): array
+    private function lengkapi(array $def, array $data, Request $request, ?Model $existing = null): array
     {
         $fileKey = null;
 
@@ -317,22 +407,60 @@ class ResourceController extends Controller
             $data['file_size'] = self::ukuranBerkas($stored['path']);
             $data['file_size_asli'] = $stored['original_size'] ?? null;
             $data['file_hash'] = self::hashBerkas($stored['path']);
+
+            if (is_a($def['model'], \App\Models\ArsipDigital::class, true)) {
+                $data['original_size'] = $stored['original_size'] ?? null;
+                $data['is_compressed'] = (bool) ($stored['compressed'] ?? false);
+            }
         }
 
         unset($data[$fileKey ?? '__none__']);
 
         // Nomor agenda & tanggal diterima wajib oleh skema tetapi boleh
         // dikosongkan pengguna: isi otomatis agar simpan tidak gagal.
-        if (Schema::hasColumn($def['model']::query()->getModel()->getTable(), 'nomor_agenda')
+        if ($existing === null
+            && Schema::hasColumn($def['model']::query()->getModel()->getTable(), 'nomor_agenda')
             && empty($data['nomor_agenda'])) {
             $data['nomor_agenda'] = $this->nomorAgenda();
         }
 
-        if (Schema::hasColumn($def['model']::query()->getModel()->getTable(), 'tanggal_diterima')
+        if ($existing === null
+            && Schema::hasColumn($def['model']::query()->getModel()->getTable(), 'tanggal_diterima')
             && empty($data['tanggal_diterima'])) {
             $data['tanggal_diterima'] = now()->toDateString();
         }
 
+
+        if (is_a($def['model'], \App\Models\ArsipDigital::class, true)) {
+            if ($existing === null && empty($data['file_path'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'file' => 'Berkas digital arsip wajib diunggah.',
+                ]);
+            }
+
+            if (! empty($data['nomor_arsip'])) {
+                $duplikat = \App\Models\ArsipDigital::where('nomor_arsip', $data['nomor_arsip'])
+                    ->when($existing, fn ($q) => $q->whereKeyNot($existing->id))
+                    ->exists();
+
+                if ($duplikat) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'nomor_arsip' => 'Nomor arsip sudah dipakai.',
+                    ]);
+                }
+            }
+
+            $data['tanggal_arsip'] ??= $existing?->tanggal_arsip?->toDateString() ?? now()->toDateString();
+            $data['tingkat_perkembangan'] ??= $existing?->tingkat_perkembangan ?? 'Asli';
+            $data['sifat_arsip'] ??= $existing?->sifat_arsip ?? 'Biasa';
+            $data['status_arsip'] ??= $existing?->status_arsip ?? 'Aktif';
+
+            if ($existing === null) {
+                $data['uploaded_by'] ??= $request->user()?->id;
+            } else {
+                unset($data['uploaded_by']);
+            }
+        }
 
         $tabel = $def['model']::query()->getModel()->getTable();
 
@@ -380,7 +508,7 @@ class ResourceController extends Controller
         // tidak akan pernah muncul di "Menunggu ACC".
         $tabel = $def['model']::query()->getModel()->getTable();
 
-        if (Schema::hasColumn($tabel, 'status_surat_id') && empty($data['status_surat_id'])) {
+        if ($existing === null && Schema::hasColumn($tabel, 'status_surat_id') && empty($data['status_surat_id'])) {
             $tahap = \App\Models\StatusSurat::query()
                 ->whereRaw('lower(nama) = ?', ['review'])
                 ->value('id')
@@ -394,13 +522,14 @@ class ResourceController extends Controller
 
         // Kolom enum `status` pada surat keluar punya default Draft, tetapi
         // aksi TTE mensyaratkan 'Menunggu TTD' agar tombol tanda tangan muncul.
-        if (Schema::hasColumn($tabel, 'status') && empty($data['status'])) {
+        if ($existing === null && Schema::hasColumn($tabel, 'status') && empty($data['status'])) {
             // Disposisi punya kosakata status sendiri (Pending/Diterima/Selesai);
             // jangan ditimpa default surat.
             $data['status'] = match (true) {
-                is_a($def['model'], \App\Models\SuratKeluar::class, true) => 'Menunggu TTD',
+                is_a($def['model'], \App\Models\SuratKeluar::class, true) => ! empty($data['verifikator_id'] ?? $existing?->verifikator_id) && empty($existing?->verified_at) ? 'Menunggu Verifikasi' : 'Menunggu TTD',
                 is_a($def['model'], \App\Models\Disposisi::class, true) => 'Pending',
                 is_a($def['model'], \App\Models\Notulensi::class, true) => 'Draft',
+                is_a($def['model'], \App\Models\NotaDinas::class, true) => 'Draft',
                 is_a($def['model'], \App\Models\BukuTamu::class, true) => 'Menunggu',
                 default => 'Diterima',
             };
@@ -408,40 +537,163 @@ class ResourceController extends Controller
 
         // Disposisi: kolom wajib yang tidak diisi pengguna.
         if (is_a($def['model'], \App\Models\Disposisi::class, true)) {
-            $data['dari_user_id'] ??= $request->user()?->id;
-            $data['step'] ??= 1;
+            $pengirim = $existing
+                ? \App\Models\User::find($existing->dari_user_id)
+                : $request->user();
+
+            if ($existing === null) {
+                $data['dari_user_id'] ??= $request->user()?->id;
+            } else {
+                // Pengirim & step milik disposisi tidak boleh berubah saat
+                // penerima memperbarui status/catatan.
+                unset($data['dari_user_id'], $data['step']);
+            }
 
             // Wewenang melimpahkan diperiksa service, bukan hanya form.
             $routing = app(\App\Services\DisposisiRoutingService::class);
-            $tujuan = \App\Models\User::find($data['kepada_user_id'] ?? 0);
+            $tujuan = \App\Models\User::find($data['kepada_user_id'] ?? $existing?->kepada_user_id ?? 0);
 
-            if ($tujuan && ! $routing->canRouteTo($request->user(), $tujuan)) {
+            if ($tujuan && $pengirim && ! $routing->canRouteTo($pengirim, $tujuan)) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'kepada_user_id' => $routing->explainRejection($request->user(), $tujuan)
+                    'kepada_user_id' => $routing->explainRejection($pengirim, $tujuan)
                         ?? 'Anda tidak berwenang melimpahkan ke pengguna ini.',
                 ]);
+            }
+
+            if (! empty($data['status'])) {
+                if (in_array($data['status'], ['Diterima', 'Dibaca', 'Diproses'], true)
+                    && empty($data['dibaca_pada']) && empty($existing?->dibaca_pada)) {
+                    $data['dibaca_pada'] = now();
+                }
+
+                if ($data['status'] === 'Selesai') {
+                    $data['dibaca_pada'] ??= $existing?->dibaca_pada ?? now();
+                    $data['selesai_pada'] ??= $existing?->selesai_pada ?? now();
+                }
             }
         }
 
         $tabelModel = $def['model']::query()->getModel()->getTable();
 
         // Notulensi: status awal + notulis + pembuat.
-        if (is_a($def['model'], \App\Models\Notulensi::class, true)) {
+        if ($existing === null && is_a($def['model'], \App\Models\Notulensi::class, true)) {
             $data['status'] ??= 'Draft';
             $data['notulis_id'] ??= $request->user()?->id;
         }
 
         // Arsip: kolom wajib yang tidak ada di form.
-        if (is_a($def['model'], \App\Models\Arsip::class, true)) {
+        if ($existing === null && is_a($def['model'], \App\Models\Arsip::class, true)) {
             $data['tingkat_perkembangan'] ??= 'Asli';
             $data['sifat_arsip'] ??= 'Biasa';
             $data['status_arsip'] ??= 'Aktif';
         }
 
+        // ManualBook: slug otomatis dari judul bila kosong.
+        if (is_a($def['model'], \App\Models\ManualBook::class, true)) {
+            $judul = $data['title'] ?? $existing?->title ?? 'manual';
+            if (empty($data['slug'])) {
+                $slug = \Illuminate\Support\Str::slug((string) $judul) ?: 'manual';
+            } else {
+                $slug = \Illuminate\Support\Str::slug((string) $data['slug']) ?: 'manual';
+            }
+            $base = $slug;
+            $i = 1;
+            while (\App\Models\ManualBook::where('slug', $slug)->when($existing, fn ($q) => $q->whereKeyNot($existing->id))->exists()) {
+                $slug = $base.'-'.$i++;
+            }
+            $data['slug'] = $slug;
+            $data['order'] ??= 0;
+            $data['is_active'] = (bool) ($data['is_active'] ?? $existing?->is_active ?? true);
+        }
+
+        // Master tata naskah: kolom aktif wajib terisi meski select dikosongkan.
+        if (in_array($def['model'], [
+            \App\Models\KodeMasalah::class,
+            \App\Models\TingkatKeamanan::class,
+            \App\Models\KecepatanNaskah::class,
+            \App\Models\JenisNaskah::class,
+        ], true)) {
+            if (! array_key_exists('aktif', $data) || $data['aktif'] === null) {
+                $data['aktif'] = $existing?->aktif ?? true;
+            }
+        }
+
+        // Agenda: lengkapi pemilik, status, kategori, prioritas, dan waktu selesai.
+        if (is_a($def['model'], \App\Models\Splaner::class, true)) {
+            if ($existing === null && empty($data['user_id'])) {
+                $data['user_id'] = $request->user()?->id;
+            }
+            $data['status'] ??= $existing?->status ?? 'Dijadwalkan';
+            $data['kategori'] ??= $existing?->kategori ?? 'Rapat';
+            $data['prioritas'] ??= $existing?->prioritas ?? 'Normal';
+            if (! empty($data['start_time']) && empty($data['end_time'])) {
+                $data['end_time'] = \Illuminate\Support\Carbon::parse($data['start_time'])->addHour()->toDateTimeString();
+            }
+        }
+
+        // Delegasi Plh: default aktif bila tidak dipilih.
+        if (is_a($def['model'], \App\Models\UserDelegation::class, true)) {
+            if (! array_key_exists('is_active', $data) || $data['is_active'] === null) {
+                $data['is_active'] = $existing?->is_active ?? true;
+            }
+        }
+
         // BukuTamu: waktu kunjungan & status.
-        if (is_a($def['model'], \App\Models\BukuTamu::class, true)) {
+        if ($existing === null && is_a($def['model'], \App\Models\BukuTamu::class, true)) {
             $data['waktu_kunjungan'] ??= now();
             $data['status'] ??= 'Menunggu';
+        }
+
+        // Surat keluar: terapkan template + variabel isian yang diganti.
+        if (is_a($def['model'], \App\Models\SuratKeluar::class, true) && ! empty($data['template_id'])) {
+            $template = \App\Models\TemplateSurat::find($data['template_id']);
+
+            if ($template) {
+                $inputFields = $request->input('template_fields', []);
+                $inputFields = is_array($inputFields) ? $inputFields : [];
+                $oldValues = $existing?->data_template ?? [];
+                $values = [];
+
+                foreach ($template->fields as $field) {
+                    $k = $field['key'] ?? null;
+                    if (! $k) {
+                        continue;
+                    }
+                    $values[$k] = trim((string) ($inputFields[$k] ?? $oldValues[$k] ?? ''));
+                }
+
+                $data['data_template'] = $values;
+
+                if (trim((string) $template->content) !== '') {
+                    $isi = (string) ($data['isi_surat'] ?? $existing?->isi_surat ?? '');
+                    $penandaId = $data['penandatangan_id'] ?? $existing?->penandatangan_id;
+                    $penanda = $penandaId ? \App\Models\User::find($penandaId)?->name : '';
+                    $tanggal = ! empty($data['tanggal_surat'])
+                        ? \Illuminate\Support\Carbon::parse($data['tanggal_surat'])->translatedFormat('d F Y')
+                        : '';
+                    $tembusan = $data['tembusan'] ?? $existing?->tembusan ?? '';
+                    if (is_array($tembusan)) {
+                        $tembusan = implode(', ', $tembusan);
+                    }
+
+                    $repl = [];
+                    foreach (array_merge([
+                        'nomor_surat' => $data['nomor_surat'] ?? $existing?->nomor_surat ?? '',
+                        'tujuan' => $data['tujuan'] ?? $existing?->tujuan ?? '',
+                        'perihal' => $data['perihal'] ?? $existing?->perihal ?? '',
+                        'sifat' => $data['sifat'] ?? $existing?->sifat ?? '',
+                        'isi_surat' => $isi,
+                        'tanggal' => $tanggal,
+                        'tempat' => \App\Services\SettingsService::get('company_address', ''),
+                        'penandatangan' => $penanda,
+                        'tembusan' => (string) $tembusan,
+                    ], $values) as $key => $val) {
+                        $repl['['.$key.']'] = (string) $val;
+                    }
+
+                    $data['isi_surat'] = strtr($template->content, $repl);
+                }
+            }
         }
 
         // Penandatangan harus punya kunci TTE, kalau tidak surat tidak akan
@@ -457,12 +709,73 @@ class ResourceController extends Controller
         $user = $request->user();
 
         foreach (['created_by', 'updated_by'] as $kolom) {
+            if ($existing !== null && $kolom === 'created_by') {
+                continue;
+            }
+
             if (Schema::hasColumn($def['model']::query()->getModel()->getTable(), $kolom)) {
                 $data[$kolom] = $user?->id;
             }
         }
 
         return $data;
+    }
+
+
+    /**
+     * Efek samping setelah simpan: tautkan tembusan ke akun, dan hasilkan
+     * dokumen DOCX mail-merge bila template surat keluar memiliki file DOCX.
+     */
+    private function afterSave(Model $record, array $def, Request $request): void
+    {
+        $tabel = $record->getTable();
+
+        if (Schema::hasColumn($tabel, 'tembusan') && method_exists($record, 'tembusanUsers')) {
+            $baru = \App\Support\TembusanSync::sync($record, $record->tembusan);
+
+            if ($baru !== []) {
+                $panel = (string) $request->attributes->get('carik.panel', 'app');
+                $url = route("panel.{$panel}.resource.show", [request()->route('resource'), $record->getKey()]);
+                \App\Support\Notify::send($baru, 'Tembusan Naskah',
+                    "Anda ditambahkan sebagai tembusan **{$def['title']}**.", 'info', $url);
+            }
+        }
+
+        if ($record instanceof \App\Models\SuratKeluar
+            && $record->template
+            && $record->template->file_path) {
+
+            $plain = \App\Services\FileEncryptionService::decrypt($record->template->file_path);
+            $plain = $plain === null ? '' : $plain;
+
+            $penanda = $record->penandatangan_id ? \App\Models\User::find($record->penandatangan_id)?->name : '';
+            $tanggal = $record->tanggal_surat ? \Illuminate\Support\Carbon::parse($record->tanggal_surat)->translatedFormat('d F Y') : '';
+            $tembusan = is_array($record->tembusan) ? implode(', ', $record->tembusan) : (string) $record->tembusan;
+
+            $map = array_merge([
+                'nomor_surat' => (string) $record->nomor_surat,
+                'tujuan' => (string) $record->tujuan,
+                'perihal' => (string) $record->perihal,
+                'sifat' => (string) $record->sifat,
+                'isi_surat' => (string) $record->isi_surat,
+                'tanggal' => $tanggal,
+                'tempat' => (string) \App\Services\SettingsService::get('company_address', ''),
+                'penandatangan' => (string) $penanda,
+                'tembusan' => $tembusan,
+            ], array_map(fn ($v) => (string) $v, $record->data_template ?? []));
+
+            $merged = \App\Services\DocxTemplateService::merge($plain, $map);
+
+            if ($merged !== null) {
+                $stored = \App\Services\FileEncryptionService::storeContent(
+                    $merged,
+                    'surat-'.$record->id.'.docx',
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'dokumen/'.date('Y/m'),
+                );
+                $record->forceFill(['dokumen_template_path' => $stored['path']])->saveQuietly();
+            }
+        }
     }
 
     private function nomorAgenda(): string
@@ -570,6 +883,14 @@ class ResourceController extends Controller
                     ->limit(200)
                     ->get()
                     ->mapWithKeys(fn ($s) => [$s->id => $s->nomor_surat.' — '.$s->perihal])
+                    ->all();
+            } elseif ($name === 'template_id') {
+                $hasil[$name] = \App\Models\TemplateSurat::query()
+                    ->where('aktif', true)
+                    ->orderBy('kategori')
+                    ->orderBy('name')
+                    ->get()
+                    ->mapWithKeys(fn ($t) => [$t->id => $t->name.' — '.$t->kategori_label])
                     ->all();
             } elseif ($type === 'select' && is_array($f[3] ?? null)) {
                 $hasil[$name] = $f[3];

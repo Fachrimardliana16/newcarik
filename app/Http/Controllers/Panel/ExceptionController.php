@@ -144,14 +144,23 @@ class ExceptionController extends Controller
             return [];
         }
 
-        $isi = File::get($path, false) ?: '';
         $hitung = [];
+        $handle = @fopen($path, 'r');
 
-        if (preg_match_all('/\]\s+\w+\.([A-Z]+):/', $isi, $m)) {
-            foreach ($m[1] as $level) {
+        if ($handle === false) {
+            return [];
+        }
+
+        // Baca per baris: berkas log bisa ratusan MB dan tidak boleh dimuat
+        // seluruhnya ke memori hanya untuk menghitung level.
+        while (($baris = fgets($handle)) !== false) {
+            if (preg_match('/\]\s+\w+\.([A-Z]+):/', $baris, $m)) {
+                $level = $m[1];
                 $hitung[$level] = ($hitung[$level] ?? 0) + 1;
             }
         }
+
+        fclose($handle);
 
         return $hitung;
     }

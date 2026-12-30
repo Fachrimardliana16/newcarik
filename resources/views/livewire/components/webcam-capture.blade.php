@@ -73,7 +73,7 @@
         class="w-full max-w-md mx-auto text-center space-y-4 mt-2">
         
         <!-- Video Feed (When taking photo) -->
-        <div x-show="!photoCaptured && cameraActive" class="relative rounded-3xl overflow-hidden bg-black shadow-2xl aspect-square flex items-center justify-center border-4 border-primary-100 dark:border-primary-900 transition-all duration-300">
+        <div x-show="!photoCaptured && cameraActive" class="relative rounded-2xl overflow-hidden bg-slate-900 shadow-lg aspect-square flex items-center justify-center border-4 border-primary-100 dark:border-primary-900 transition-all duration-300">
             <video x-ref="video" class="w-full h-full object-cover" autoplay playsinline></video>
             
             <!-- Scanline / Target UI -->
@@ -96,14 +96,14 @@
 
             <!-- Shutter Button -->
             <div x-show="!isProcessing && !showFlash" x-transition class="absolute bottom-6 left-0 right-0 flex justify-center z-30">
-                <button type="button" @click.prevent="takePhoto" class="bg-white/90 backdrop-blur-sm text-primary-600 rounded-full w-20 h-20 flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-transform border-4 border-white">
+                <button type="button" @click.prevent="takePhoto" class="bg-white/90 backdrop-blur-sm text-primary-600 rounded-full w-20 h-20 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-transform border-4 border-white">
                     <svg class="w-8 h-8 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                 </button>
             </div>
         </div>
 
         <!-- Result / Initial Prompt -->
-        <div x-show="photoCaptured || !cameraActive" class="relative rounded-3xl overflow-hidden bg-gray-50 dark:bg-slate-800 shadow-inner aspect-square flex flex-col items-center justify-center border-2 border-dashed border-gray-300 dark:border-slate-600 transition-colors duration-300 group">
+        <div x-show="photoCaptured || !cameraActive" class="relative rounded-2xl overflow-hidden bg-slate-50 aspect-square flex flex-col items-center justify-center border-2 border-dashed border-gray-300 dark:border-slate-600 transition-colors duration-300 group">
             
             <template x-if="state">
                 <img :src="state" x-transition.opacity.duration.700ms class="absolute inset-0 w-full h-full object-cover">
@@ -133,7 +133,7 @@
 
             <!-- Retake Overlay -->
             <div x-show="state" class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-20 backdrop-blur-sm">
-                <button type="button" @click.prevent="retakePhoto" class="px-8 py-4 bg-white text-gray-900 rounded-full font-bold shadow-2xl flex items-center transform hover:scale-105 active:scale-95 transition-all text-sm">
+                <button type="button" @click.prevent="retakePhoto" class="ui-btn ui-btn-secondary flex items-center transform hover:scale-105 active:scale-95 transition-all text-sm">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                     Ambil Ulang Foto
                 </button>

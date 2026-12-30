@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\ManualBook;
 use App\Models\User;
+use App\Support\DocumentVisibility;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class ManualBookPolicy

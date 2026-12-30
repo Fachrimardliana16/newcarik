@@ -1,102 +1,85 @@
-<div class="min-h-screen bg-gray-50 dark:bg-slate-900 flex flex-col transition-colors duration-300">
-    <!-- Navigation -->
-    <nav class="bg-white dark:bg-slate-800 shadow-sm sticky top-0 z-50 transition-colors duration-300">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-20">
-                <div class="flex items-center space-x-4">
-                    <a href="{{ url('/') }}" class="flex items-center space-x-4">
-                        @if($logoLight)
-                            <img src="{{ asset('storage/' . $logoLight) }}" alt="Logo" class="h-12 w-auto">
-                        @else
-                            <div class="h-10 w-10 bg-primary-600 rounded-lg flex items-center justify-center text-white font-bold" style="background-color: {{ $primaryColor ?? '#1d4ed8' }}">C</div>
-                        @endif
-                        <div>
-                            <span class="text-xl font-bold text-gray-900 dark:text-white tracking-tight transition-colors">{{ $companyName }}</span>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 font-medium italic transition-colors">Buku Tamu Digital</p>
-                        </div>
-                    </a>
-                </div>
-                <div class="flex items-center">
-                    <a href="{{ url('/') }}" class="group text-sm font-semibold text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-white transition-all duration-300 flex items-center" style="--hover-color: {{ $primaryColor ?? '#1d4ed8' }}">
-                        <span class="mr-2 group-hover:-translate-x-1 transition-transform">&larr;</span> Kembali ke Beranda
-                    </a>
-                </div>
-            </div>
+<div class="min-h-dvh bg-[#F4F6FB] font-sans text-slate-900">
+    <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-[#F4F6FB]/95 backdrop-blur">
+        <div class="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-3 px-4">
+            <a href="{{ url('/') }}" class="flex min-w-0 items-center gap-2.5">
+                @if($logoLight)
+                    <img src="{{ $logoLight }}" alt="Logo" class="h-9 w-auto max-w-[72px] object-contain">
+                @else
+                    <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-[#1E40AF] text-sm font-black text-white">C</span>
+                @endif
+                <span class="min-w-0">
+                    <span class="block truncate text-[13px] font-bold leading-tight text-slate-900">{{ $companyName }}</span>
+                    <span class="block text-[10px] text-slate-500">Buku Tamu Digital</span>
+                </span>
+            </a>
+            <a href="{{ url('/') }}" class="ui-btn ui-btn-quiet ui-btn-sm !px-2.5">
+                <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+                Beranda
+            </a>
         </div>
-    </nav>
+    </header>
 
-    <main class="flex-grow py-12 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-3xl mx-auto">
-            <div class="text-center mb-12">
-                <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl transition-colors">
-                    Isi <span style="color: {{ $primaryColor ?? '#1d4ed8' }}">Buku Tamu</span>
-                </h1>
-                <p class="mt-4 text-lg text-gray-500 dark:text-gray-400 transition-colors">
-                    Selamat datang! Silakan lengkapi data kunjungan Anda.
+    <main class="mx-auto w-full max-w-2xl px-4 pb-12 pt-6 sm:pt-8">
+        <div class="mb-5">
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[28px]">Buku tamu</h1>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-500">Selamat datang. Lengkapi data kunjungan Anda agar petugas yang dituju dapat menerima pemberitahuan.</p>
+        </div>
+
+        @if (session()->has('error'))
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm font-medium text-rose-700">{{ session('error') }}</div>
+        @endif
+
+        @if($isSubmitted)
+            <div class="ui-card ui-card-pad text-center sm:p-8">
+                <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+                    <svg class="size-7" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                </span>
+                <h2 class="mt-4 text-lg font-bold text-slate-900">Terima kasih</h2>
+                <p class="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500">
+                    Data kunjungan Anda sudah tercatat dan petugas yang dituju telah menerima notifikasi. Silakan menunggu konfirmasi.
                 </p>
+                <button wire:click="isiLagi" class="ui-btn ui-btn-primary mt-5">Isi tamu lain</button>
             </div>
-
-            @if($isSubmitted)
-                <div class="p-10 text-center bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-gray-100 dark:border-slate-700 mx-auto transition-colors duration-300">
-                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-100 dark:bg-green-900/30 text-green-500 mb-6 border-4 border-green-50 dark:border-green-800/30">
-                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        @else
+            <form wire:submit="submit" class="rb-form ui-card overflow-hidden">
+                <div class="border-b border-slate-100 px-4 py-4 sm:px-6">
+                    <h2 class="text-sm font-bold text-slate-900">Data kunjungan</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">Kolom bertanda <span class="text-rose-500">*</span> wajib diisi.</p>
+                </div>
+                <div class="ui-form-grid p-4 sm:p-6">
+                    <div class="ui-span-2">
+                        <label for="nama_lengkap">Nama lengkap <span class="text-rose-500">*</span></label>
+                        <input id="nama_lengkap" type="text" wire:model="nama_lengkap" class="ui-input" placeholder="Nama lengkap Anda" required>
+                        @error('nama_lengkap') <p class="ui-error">{{ $message }}</p> @enderror
                     </div>
-                    <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-3">Terima Kasih!</h3>
-                    <p class="text-gray-500 dark:text-gray-400 mb-8 text-lg">
-                        Data Anda telah berhasil dicatat. Kami telah memberi notifikasi kepada pegawai yang bersangkutan. Silakan tunggu sebentar.
-                    </p>
-                    <button wire:click="isiLagi" class="px-8 py-3 bg-primary-600 text-white font-bold rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300" style="background-color: {{ $primaryColor ?? '#1d4ed8' }}">
-                        Isi Tamu Lain
+                    <div>
+                        <label for="instansi_asal">Instansi asal</label>
+                        <input id="instansi_asal" type="text" wire:model="instansi_asal" class="ui-input" placeholder="Nama instansi / perusahaan">
+                        @error('instansi_asal') <p class="ui-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="no_hp">Nomor HP</label>
+                        <input id="no_hp" type="tel" wire:model="no_hp" class="ui-input" placeholder="08xxxxxxxxxx">
+                        @error('no_hp') <p class="ui-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="ui-span-2">
+                        <label for="nama_tujuan">Pegawai / bagian yang dituju <span class="text-rose-500">*</span></label>
+                        <input id="nama_tujuan" type="text" wire:model="nama_tujuan" class="ui-input" placeholder="Contoh: Budi Santoso / Bagian Keuangan" required>
+                        @error('nama_tujuan') <p class="ui-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="ui-span-2">
+                        <label for="keperluan">Keperluan <span class="text-rose-500">*</span></label>
+                        <textarea id="keperluan" wire:model="keperluan" rows="4" class="ui-textarea" placeholder="Tuliskan keperluan kunjungan…" required></textarea>
+                        @error('keperluan') <p class="ui-error">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+                <div class="border-t border-slate-100 bg-slate-50/70 p-3.5 sm:px-6 sm:py-4">
+                    <button type="submit" class="ui-btn ui-btn-primary ui-btn-block !min-h-[46px]">
+                        <span wire:loading.remove wire:target="submit">Kirim data kunjungan</span>
+                        <span wire:loading wire:target="submit">Memproses…</span>
                     </button>
                 </div>
-            @else
-                <div class="bg-white dark:bg-slate-800 shadow-2xl rounded-3xl overflow-hidden border border-gray-100 dark:border-slate-700 transition-colors duration-300 p-8 sm:p-10">
-                    <form wire:submit="submit">
-                        <div class="grid gap-5 text-left">
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
-                                <input type="text" wire:model="nama_lengkap" class="w-full rounded-2xl border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-4 py-3 min-h-11 text-sm" />
-                                @error('nama_lengkap') <p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Instansi Asal</label>
-                                <input type="text" wire:model="instansi_asal" class="w-full rounded-2xl border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-4 py-3 min-h-11 text-sm" />
-                                @error('instansi_asal') <p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Nomor HP</label>
-                                <input type="tel" wire:model="no_hp" class="w-full rounded-2xl border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-4 py-3 min-h-11 text-sm" />
-                                @error('no_hp') <p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Pegawai / Bagian yang Dituju <span class="text-red-500">*</span></label>
-                                <input type="text" wire:model="nama_tujuan" placeholder="Contoh: Bapak Budi / Bagian Keuangan" class="w-full rounded-2xl border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-4 py-3 min-h-11 text-sm" />
-                                @error('nama_tujuan') <p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Keperluan <span class="text-red-500">*</span></label>
-                                <textarea wire:model="keperluan" rows="4" class="w-full rounded-2xl border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-4 py-3 text-sm"></textarea>
-                                @error('keperluan') <p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p> @enderror
-                            </div>
-                        </div>
-                        <div class="mt-10 text-right">
-                            <button type="submit" class="w-full flex justify-center py-5 px-10 border border-transparent rounded-full shadow-2xl text-lg font-black text-white hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-offset-2 dark:focus:ring-offset-slate-800 transition-all duration-300 transform hover:scale-[1.02] active:scale-95 disabled:opacity-50" style="background-color: {{ $primaryColor ?? '#1d4ed8' }}">
-                                <span wire:loading.remove wire:target="submit">Kirim Data Kunjungan</span>
-                                <span wire:loading wire:target="submit">Memproses...</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            @endif
-        </div>
+            </form>
+        @endif
     </main>
-
-    <!-- Footer -->
-    <footer class="bg-white dark:bg-slate-800 border-t border-gray-100 dark:border-slate-700 py-8 transition-colors duration-300">
-        <div class="max-w-7xl mx-auto px-4 text-center">
-            <p class="text-sm font-medium text-gray-400 dark:text-gray-500">
-                &copy; {{ date('Y') }} {{ $companyName }}. Hak Cipta Dilindungi.
-            </p>
-        </div>
-    </footer>
 </div>

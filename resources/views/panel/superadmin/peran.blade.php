@@ -2,8 +2,8 @@
 
 @section('content')
     {{-- Daftar peran: tabel biasa, satu baris per peran --}}
-    <div class="overflow-hidden rounded-xl bg-white shadow-sm">
-        <table class="rb-table text-left text-sm">
+    <div class="ui-table-wrap">
+        <table class="rb-table text-left text-sm min-w-[560px]">
             <thead>
                 <tr>
                     <th>Peran</th>
@@ -34,7 +34,7 @@
                         </td>
                         <td class="text-right">
                             <a href="{{ route('panel.superadmin.peran.edit', $role->id) }}"
-                               class="inline-flex items-center rounded-lg bg-blue-800 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-900">
+                               class="ui-btn ui-btn-primary ui-btn-sm">
                                 Atur
                             </a>
                         </td>

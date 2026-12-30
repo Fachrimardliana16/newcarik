@@ -66,7 +66,7 @@
 
         <h4>B. Hasil Rapat / Pembahasan:</h4>
         <div class="isi">
-            {!! $notulensi->isi_notulensi !!}
+            {!! \App\Support\HtmlAman::bersihkan($notulensi->isi_notulensi) !!}
         </div>
     </div>
 

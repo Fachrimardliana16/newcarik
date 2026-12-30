@@ -6,12 +6,12 @@
 <div class="mx-auto w-full max-w-2xl px-4 py-8">
 
     @if(! $notulensi)
-        <div class="rounded-2xl bg-white p-8 text-center shadow-sm">
+        <div class="ui-card ui-empty">
             <p class="text-lg font-bold text-rose-700">Dokumen tidak ditemukan</p>
             <p class="mt-2 text-sm text-slate-600">Kode verifikasi tidak terdaftar pada sistem kami.</p>
         </div>
     @else
-        <div class="rounded-2xl bg-white p-6 shadow-sm">
+        <div class="ui-card ui-card-pad">
             <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">Verifikasi Tanda Tangan Elektronik</p>
             <h1 class="mt-1 text-xl font-bold text-slate-900">{{ $notulensi->agenda }}</h1>
 

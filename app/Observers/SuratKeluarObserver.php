@@ -6,6 +6,7 @@ use App\Models\Arsip;
 use App\Models\KlasifikasiArsip;
 use App\Models\SuratKeluar;
 use App\Models\User;
+use App\Services\ArsipService;
 use App\Services\QrCodeService;
 use Illuminate\Support\Str;
 
@@ -43,8 +44,11 @@ class SuratKeluarObserver
             $this->generateQrImage($suratKeluar);
         }
 
-        if ($suratKeluar->isDirty('status') && $suratKeluar->status === 'Selesai') {
-            $this->archiveSuratKeluar($suratKeluar);
+        if ($suratKeluar->isDirty(['status', 'signature_hash', 'signed_at'])
+            && $suratKeluar->status === 'Selesai'
+            && $suratKeluar->signature_hash
+            && $suratKeluar->signed_at) {
+            ArsipService::arsipkanSuratKeluar($suratKeluar);
         }
     }
 
@@ -60,27 +64,4 @@ class SuratKeluarObserver
         QrCodeService::generate($validationUrl, $filename);
     }
 
-    protected function archiveSuratKeluar(SuratKeluar $suratKeluar): void
-    {
-        if (Arsip::where('surat_keluar_id', $suratKeluar->id)->exists()) {
-            return;
-        }
-
-        $klasifikasi = KlasifikasiArsip::first();
-
-        if ($klasifikasi) {
-            Arsip::create([
-                'klasifikasi_arsip_id' => $klasifikasi->id,
-                'surat_keluar_id' => $suratKeluar->id,
-                'nomor_arsip' => $suratKeluar->nomor_surat,
-                'nama_berkas' => 'SK: '.$suratKeluar->perihal,
-                'tingkat_perkembangan' => 'Asli',
-                'sifat_arsip' => 'Biasa',
-                'tanggal_cipta' => $suratKeluar->tanggal_surat ?? now(),
-                'status_arsip' => 'Aktif',
-                'file_path' => $suratKeluar->file_path_pdf,
-                'lokasi_fisik' => 'Diarsipkan Otomatis',
-            ]);
-        }
-    }
 }

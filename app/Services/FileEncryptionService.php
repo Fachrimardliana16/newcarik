@@ -47,9 +47,21 @@ class FileEncryptionService
      */
     public static function store(UploadedFile $file, string $directory): array
     {
-        $content = file_get_contents($file->getRealPath());
-        $mimeType = $file->getMimeType();
-        $originalName = $file->getClientOriginalName();
+        return self::storeContent(
+            file_get_contents($file->getRealPath()),
+            $file->getClientOriginalName(),
+            $file->getMimeType(),
+            $directory,
+            $file->hashName(),
+        );
+    }
+
+    /**
+     * Store raw bytes (e.g. mail-merged DOCX) with the same encryption contract.
+     */
+    public static function storeContent(string $content, string $originalName, ?string $mimeType, string $directory, ?string $filename = null): array
+    {
+        $mimeType = $mimeType ?: 'application/octet-stream';
         $originalSize = strlen($content);
 
         // Compress only what actually compresses. Images (JPEG/PNG/WebP/GIF) are
@@ -68,7 +80,7 @@ class FileEncryptionService
             }
         }
 
-        $filename = $file->hashName();
+        $filename = $filename ?: hash('sha256', $content).'.bin';
 
         $encryptedContent = Crypt::encrypt($content);
         $path = $directory.'/'.$filename;

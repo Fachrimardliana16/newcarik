@@ -17,7 +17,7 @@
     @if($surat->tampilkan_header)
         @if($surat->template && $surat->template->kop_surat)
             <div style="margin-bottom: 20px;">
-                {!! $surat->template->kop_surat !!}
+                {!! \App\Support\HtmlAman::bersihkan($surat->template->kop_surat) !!}
             </div>
         @else
             {{-- Default Kop uses $company['logo'] which is now dynamic from PdfService --}}
@@ -67,7 +67,7 @@
     </table>
 
     <div class="content">
-        {!! mb_convert_encoding($surat->isi_surat ?? '', 'UTF-8', 'UTF-8') !!}
+        {!! \App\Support\HtmlAman::bersihkan(mb_convert_encoding($surat->isi_surat ?? '', 'UTF-8', 'UTF-8')) !!}
     </div>
 
     <div class="signature">

@@ -1,7 +1,7 @@
 @extends('layouts.panel', ['title' => 'Optimalisasi Sistem'])
 @section('content')
     <div class="grid gap-4 lg:grid-cols-2">
-        <section class="rounded-xl bg-white shadow-sm p-5">
+        <section class="ui-card ui-card-pad">
             <h2 class="text-sm font-bold">Lingkungan</h2>
             <dl class="mt-3 divide-y divide-slate-100">
                 @foreach($info as $k => $v)
@@ -13,7 +13,7 @@
             </dl>
         </section>
 
-        <section class="rounded-xl bg-white shadow-sm p-5">
+        <section class="ui-card ui-card-pad">
             <h2 class="text-sm font-bold">Isi Basis Data</h2>
             <dl class="mt-3 divide-y divide-slate-100">
                 @foreach($jumlah as $k => $v)
@@ -26,9 +26,9 @@
 
             <div class="mt-4 flex flex-wrap gap-2">
                 <a href="{{ route('panel.'.$panel.'.sistem.backup') }}"
-                   class="inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm">Backup</a>
+                   class="ui-btn ui-btn-secondary ui-btn-sm">Backup</a>
                 <a href="{{ route('panel.'.$panel.'.sistem.api') }}"
-                   class="inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm">Endpoint API</a>
+                   class="ui-btn ui-btn-secondary ui-btn-sm">Endpoint API</a>
             </div>
 
             <p class="mt-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">

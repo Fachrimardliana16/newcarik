@@ -8,6 +8,8 @@ use App\Traits\GuardsApprovalChain;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -17,6 +19,7 @@ class SuratMasuk extends Model
     use GuardsApprovalChain, HasAuditColumns, HasFactory, LogsActivity, SoftDeletes;
 
     protected $fillable = [
+        'surat_keluar_id',
         'nomor_surat',
         'nomor_agenda',
         'tanggal_surat',
@@ -27,6 +30,7 @@ class SuratMasuk extends Model
         'sifat',
         'status',
         'isi_ringkas',
+        'tembusan',
         'file_path',
         'klasifikasi_arsip_id',
         'status_surat_id',
@@ -57,6 +61,21 @@ class SuratMasuk extends Model
     public function disposisis(): HasMany
     {
         return $this->hasMany(Disposisi::class);
+    }
+
+    public function suratKeluar(): BelongsTo
+    {
+        return $this->belongsTo(SuratKeluar::class, 'surat_keluar_id');
+    }
+
+    public function arsip(): HasOne
+    {
+        return $this->hasOne(Arsip::class, 'surat_masuk_id');
+    }
+
+    public function tembusanUsers(): MorphToMany
+    {
+        return $this->morphToMany(User::class, 'tembusanable', 'document_tembusans')->withTimestamps();
     }
 
     public function klasifikasiArsip(): BelongsTo

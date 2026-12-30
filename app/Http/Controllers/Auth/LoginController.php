@@ -54,7 +54,36 @@ class LoginController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        return redirect()->intended(route('panel.'.$user->homePanel().'.dashboard'));
+        $dashboard = route('panel.'.$user->homePanel().'.dashboard');
+        $intended = $request->session()->pull('url.intended');
+
+        return redirect()->to($this->allowedIntended($intended) ? $intended : $dashboard);
+    }
+
+    /**
+     * Hanya terima tujuan yang benar-benar halaman di dalam panel. Tamu yang
+     * membuka URL panel tanpa login (mis. /app/login yang tidak ada) sempat
+     * menyimpan URL itu sebagai intended, lalu setelah login diarahkan ke 404.
+     */
+    private function allowedIntended(?string $url): bool
+    {
+        if (! is_string($url) || $url === '') {
+            return false;
+        }
+
+        $host = parse_url($url, PHP_URL_HOST);
+
+        if ($host !== null && $host !== request()->getHost()) {
+            return false;
+        }
+
+        $path = parse_url($url, PHP_URL_PATH) ?? '/';
+
+        if (! preg_match('#^/(app|admin|superadmin)(/|$)#', $path)) {
+            return false;
+        }
+
+        return ! preg_match('#^/(app|admin|superadmin)/login$#', $path);
     }
 
     public function destroy(Request $request): RedirectResponse

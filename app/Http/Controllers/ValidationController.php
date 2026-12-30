@@ -9,6 +9,27 @@ use App\Services\DigitalSignatureService;
 
 class ValidationController extends Controller
 {
+    public function validateNota(string $code)
+    {
+        $nota = \App\Models\NotaDinas::where('qr_code', $code)->firstOrFail();
+
+        $isValid = false;
+        $signer = $nota->actual_signer_id ? User::find($nota->actual_signer_id) : null;
+
+        if ($nota->status === 'Disetujui' && $nota->signature_hash && $signer?->signature_public_key) {
+            $isValid = DigitalSignatureService::verify(
+                DigitalSignatureService::signingPayloadNota($nota),
+                $nota->signature_hash,
+                $signer->signature_public_key
+            );
+        }
+
+        return view('validation-nota', [
+            'nota' => $nota,
+            'isValid' => $isValid,
+        ]);
+    }
+
     public function validateDocument(string $code)
     {
         $surat = SuratKeluar::where('qr_code', $code)->firstOrFail();

@@ -7,6 +7,7 @@ use App\Services\DisposisiRoutingService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
 use Spatie\Activitylog\Support\LogOptions;
@@ -22,6 +23,7 @@ class Disposisi extends Model
         'dari_user_id',
         'kepada_user_id',
         'instruksi',
+        'tembusan',
         'prioritas',
         'status',
         'batas_waktu',
@@ -75,6 +77,11 @@ class Disposisi extends Model
         return $this->belongsTo(Unit::class, 'kepada_unit_id');
     }
 
+    public function tembusanUsers(): MorphToMany
+    {
+        return $this->morphToMany(User::class, 'tembusanable', 'document_tembusans')->withTimestamps();
+    }
+
     /**
      * Enforce the hierarchy on every write, not just in the Filament form.
      *
@@ -106,16 +113,25 @@ class Disposisi extends Model
             // trail must still say which units the letter crossed at the time.
             $disposisi->dari_unit_id = $from->unit_id;
             $disposisi->kepada_unit_id = $to->unit_id;
-            $disposisi->step ??= static::nextStepFor($from);
+            $disposisi->step ??= static::nextStepFor($disposisi);
         });
     }
 
-    private static function nextStepFor(User $from): int
+    private static function nextStepFor(self $disposisi): int
     {
-        return (int) static::query()
-            ->where('dari_user_id', $from->id)
-            ->whereNull('deleted_at')
-            ->max('step') + 1;
+        // Kedalaman rantai dihitung per surat (bukan per pengirim), supaya
+        // disposisi tahap 2 pada surat yang sama benar-benar bernilai 2.
+        $query = static::query()->whereNull('deleted_at');
+
+        if ($disposisi->surat_masuk_id) {
+            $query->where('surat_masuk_id', $disposisi->surat_masuk_id);
+        } elseif ($disposisi->surat_keluar_id) {
+            $query->where('surat_keluar_id', $disposisi->surat_keluar_id);
+        } else {
+            return 1;
+        }
+
+        return (int) $query->max('step') + 1;
     }
 
     public function scopeForUser(Builder $query, User $user): Builder

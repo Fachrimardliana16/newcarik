@@ -6,6 +6,7 @@ use App\Models\Arsip;
 use App\Models\KlasifikasiArsip;
 use App\Models\SuratMasuk;
 use App\Models\User;
+use App\Services\ArsipService;
 
 class SuratMasukObserver
 {
@@ -22,6 +23,14 @@ class SuratMasukObserver
             fn ($query) => $query->whereIn('name', ['admin', 'super_admin'])
         )->get();
 
+        if ($suratMasuk->tujuan_user_id && ! $admins->contains('id', $suratMasuk->tujuan_user_id)) {
+            $tujuan = User::find($suratMasuk->tujuan_user_id);
+
+            if ($tujuan) {
+                $admins = $admins->push($tujuan);
+            }
+        }
+
         \App\Support\Notify::send($admins, 'Surat Masuk Baru', "Surat baru masuk dari **{$suratMasuk->pengirim}** dengan nomor **{$suratMasuk->nomor_surat}**.", 'success', route('panel.admin.resource.show', ['resource' => 'surat-masuk', 'record' => $suratMasuk]));
     }
 
@@ -31,31 +40,8 @@ class SuratMasukObserver
     public function updated(SuratMasuk $suratMasuk): void
     {
         if ($suratMasuk->isDirty('status') && $suratMasuk->status === 'Selesai') {
-            $this->archiveSuratMasuk($suratMasuk);
+            ArsipService::arsipkanSuratMasuk($suratMasuk);
         }
     }
 
-    protected function archiveSuratMasuk(SuratMasuk $suratMasuk): void
-    {
-        if (Arsip::where('surat_masuk_id', $suratMasuk->id)->exists()) {
-            return;
-        }
-
-        $klasifikasi = KlasifikasiArsip::first();
-
-        if ($klasifikasi) {
-            Arsip::create([
-                'klasifikasi_arsip_id' => $klasifikasi->id,
-                'surat_masuk_id' => $suratMasuk->id,
-                'nomor_arsip' => $suratMasuk->nomor_surat,
-                'nama_berkas' => 'SM: '.$suratMasuk->perihal,
-                'tingkat_perkembangan' => 'Asli',
-                'sifat_arsip' => 'Biasa',
-                'tanggal_cipta' => $suratMasuk->tanggal_surat ?? now(),
-                'status_arsip' => 'Aktif',
-                'file_path' => $suratMasuk->file_path,
-                'lokasi_fisik' => 'Diarsipkan Otomatis',
-            ]);
-        }
-    }
 }

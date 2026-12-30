@@ -119,6 +119,15 @@ class DigitalSignatureService
      * the public validation page useless, and one nobody notices until someone
      * scans a real letter.
      */
+    public static function signingPayloadNota(\App\Models\NotaDinas $nota): string
+    {
+        return $nota->nomor_nota
+            .'|'.optional($nota->tanggal)->format('Y-m-d')
+            .'|'.$nota->perihal
+            .'|'.$nota->jenis
+            .'|'.$nota->tujuan_user_id;
+    }
+
     public static function signingPayload(\App\Models\SuratKeluar $surat, ?string $plh = null): string
     {
         $payload = $surat->nomor_surat
