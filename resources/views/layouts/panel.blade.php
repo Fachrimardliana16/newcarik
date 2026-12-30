@@ -124,7 +124,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
 </head>
-<body class="min-h-dvh overflow-x-hidden bg-[#F4F6FB] font-sans text-slate-900 antialiased md:bg-[#1E40AF]">
+<body class="min-h-dvh bg-[#F4F6FB] font-sans text-slate-900 antialiased md:bg-[#1E40AF]">
 <noscript><style>#rb-skeleton{display:none!important}</style></noscript>
 
 {{-- Skeleton loading global (tampil saat halaman dimuat / pindah halaman) --}}
@@ -275,10 +275,10 @@
     </div>
 </div>
 
-<div class="flex min-h-dvh w-full items-start overflow-x-hidden">
+<div class="flex min-h-dvh w-full items-start">
 
     {{-- ================= Sidebar ================= --}}
-    <aside class="rb-sidebar sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-visible transition-[width] duration-200 md:flex">
+    <aside class="rb-sidebar sticky top-0 hidden h-screen max-h-screen w-64 shrink-0 flex-col overflow-hidden transition-[width] duration-200 md:flex">
         {{-- Header logo --}}
         <div class="flex items-center border-b border-white/15 px-4 py-4 rb-sidebar-head">
             <div class="rb-sidebar-brand flex min-w-0 flex-1 items-center">
@@ -290,7 +290,7 @@
             </div>
         </div>
 
-        <nav id="rb-sidebar" class="rb-nav min-h-0 flex-1 overflow-y-auto pb-4 pl-3 pt-4">
+        <nav id="rb-sidebar" class="rb-nav min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 pl-3 pt-4">
             {{-- Menu ACC dilebur ke dasbor: antrean tampil langsung di dasbor. --}}
             <a href="{{ route('panel.'.$panel.'.dashboard') }}" title="Dasbor"
                class="rb-item {{ request()->routeIs('panel.'.$panel.'.dashboard') ? 'is-active' : '' }}
@@ -343,8 +343,8 @@
             @endforeach
         </nav>
 
-        <div class="rb-sidebar-footer border-t border-white/15 px-5 py-4">
-            <p class="text-[10px] leading-relaxed text-blue-200/90">
+        <div class="rb-sidebar-footer mt-auto w-full shrink-0 border-t border-white/15 bg-[#1E40AF] px-5 py-4 text-left">
+            <p class="text-left text-[10px] leading-relaxed text-blue-200/90">
                 Develop by <span class="font-semibold text-white">Department IT Tirta Perwira</span>
                 <br>&copy; 2027
             </p>
@@ -605,7 +605,7 @@
             </button>
         </div>
 
-        <nav class="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-3">
+        <nav class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 pt-3">
             <a href="{{ route('panel.'.$panel.'.dashboard') }}"
                class="mb-1 flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[13px] font-semibold {{ request()->routeIs('panel.'.$panel.'.dashboard') ? 'bg-white text-[#1E40AF]' : 'text-blue-100 hover:bg-white/10' }}">
                 <svg class="size-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.9" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="{{ \App\Support\PanelMenu::icon('dashboard') }}"/></svg>
@@ -639,8 +639,8 @@
             @endforeach
         </nav>
 
-        <div class="border-t border-white/15 px-5 py-4">
-            <p class="text-[10px] leading-relaxed text-blue-200/90">
+        <div class="rb-drawer-footer mt-auto w-full shrink-0 border-t border-white/15 bg-[#1E40AF] px-5 py-4 text-left">
+            <p class="text-left text-[10px] leading-relaxed text-blue-200/90">
                 Develop by <span class="font-semibold text-white">Department IT Tirta Perwira</span><br>&copy; 2027
             </p>
         </div>

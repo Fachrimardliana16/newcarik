@@ -221,6 +221,7 @@ html,
 body {
     background: var(--ui-bg);
     color: var(--ui-ink);
+    overflow-x: clip;
     font-family: var(--ui-font);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -595,7 +596,16 @@ body {
 .rb-sidebar nav::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .18); border-radius: 999px; }
 
 /* Sidebar di atas kanvas */
-.rb-sidebar { z-index: 40; overflow: visible; }
+.rb-sidebar { z-index: 40; overflow: hidden; height: 100vh; max-height: 100vh; align-self: flex-start; }
+.rb-sidebar > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.rb-sidebar-footer,
+.rb-drawer-footer {
+    flex: 0 0 auto;
+    margin-top: auto;
+    position: relative;
+    z-index: 2;
+    text-align: left;
+}
 .rb-sidebar-mini .rb-sidebar { width: 4.75rem; }
 .rb-sidebar-mini .rb-sidebar-footer,
 .rb-sidebar-mini .rb-sidebar-label,
