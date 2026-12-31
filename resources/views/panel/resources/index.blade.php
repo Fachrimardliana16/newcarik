@@ -16,7 +16,7 @@
 
     @if($resource !== 'disposisi')
         @can('create', $def['model'])
-            <a href="{{ route("panel.$panel.resource.create", $resource) }}" class="ui-btn ui-btn-primary ui-btn-sm">
+            <a href="{{ route("panel.$panel.resource.create", $resource) }}" class="rb-desktop-only ui-btn ui-btn-primary ui-btn-sm">
                 <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 Tambah {{ strtolower($def['title']) }}
             </a>
@@ -26,8 +26,25 @@
 
 @section('content')
 @php
-    $filterAktif = request()->filled('status') || request()->filled('dari') || request()->filled('sampai') || request()->filled('disposisi') || request()->filled('sifat');
-    $punyaStatus = collect($def['columns'])->keys()->contains(fn ($k) => str_contains($k, 'status') || str_contains($k, 'tahap'));
+    $filterKeys = ['status', 'dari', 'sampai', 'disposisi', 'sifat', 'kategori', 'sifat_arsip', 'klasifikasi_arsip_id'];
+    $filterAktif = collect($filterKeys)->contains(fn ($k) => request()->filled($k));
+    $filterChips = [];
+    foreach ([
+        'status' => $statusLabel ?? 'Status',
+        'disposisi' => 'Disposisi',
+        'sifat' => 'Sifat',
+        'kategori' => 'Kategori',
+        'sifat_arsip' => 'Sifat Arsip',
+        'klasifikasi_arsip_id' => 'Klasifikasi',
+        'dari' => 'Dari',
+        'sampai' => 'Sampai',
+    ] as $fk => $flabel) {
+        if (! request()->filled($fk)) continue;
+        $fv = request($fk);
+        if ($fk === 'klasifikasi_arsip_id') { $fv = ($filterKlasifikasi ?? [])[$fv] ?? $fv; }
+        if ($fk === 'disposisi') { $fv = $fv === 'sudah' ? 'Sudah' : 'Belum'; }
+        $filterChips[] = ['key' => $fk, 'label' => $flabel, 'value' => $fv];
+    }
     $toneBadge = function ($value) {
         $v = mb_strtolower((string) $value);
         if (str_contains($v, 'tolak') || str_contains($v, 'revisi') || str_contains($v, 'batal') || str_contains($v, 'musnah') || str_contains($v, 'dikembalikan')) return 'ui-badge-danger';
@@ -35,16 +52,25 @@
         if (str_contains($v, 'menunggu') || str_contains($v, 'pending') || str_contains($v, 'draft') || str_contains($v, 'diajukan') || str_contains($v, 'proses') || str_contains($v, 'didposisi') || str_contains($v, 'usul') || str_contains($v, 'izin') || str_contains($v, 'diarsipkan')) return 'ui-badge-warning';
         return 'ui-badge-info';
     };
-    $toneText = ['slate' => 'text-slate-900', 'emerald' => 'text-emerald-600', 'amber' => 'text-amber-600', 'blue' => 'text-blue-700'];
 @endphp
 
 <div class="ui-page">
     @if(! empty($statCards))
         <section aria-label="Ringkasan {{ strtolower($def['title']) }}" class="grid grid-cols-3 gap-2 sm:gap-3">
             @foreach($statCards as $card)
-                <div class="ui-stat !gap-1 !p-3 sm:!p-4">
-                    <p class="truncate text-[11px] font-semibold leading-tight text-slate-500 sm:text-xs">{{ $card['label'] }}</p>
-                    <p class="text-2xl font-extrabold tabular-nums sm:text-[1.75rem] {{ $toneText[$card['tone'] ?? 'slate'] ?? 'text-slate-900' }}">{{ $card['value'] }}</p>
+                <div class="ui-stat ui-stat-compact" data-tone="{{ $card['tone'] ?? 'slate' }}">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="ui-stat-label truncate">{{ $card['label'] }}</p>
+                            <p class="ui-stat-value">{{ $card['value'] }}</p>
+                        </div>
+                        <span class="ui-stat-icon">
+                            <svg class="size-[17px]" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $card['icon'] ?? \App\Support\PanelMenu::icon('status-surat') }}"/></svg>
+                        </span>
+                    </div>
+                    @if(! empty($card['hint']))
+                        <p class="ui-stat-hint truncate">{{ $card['hint'] }}</p>
+                    @endif
                 </div>
             @endforeach
         </section>
@@ -67,7 +93,7 @@
                     <a href="{{ url()->current() }}" class="ui-link text-xs">Reset</a>
                 @endif
                 <form method="GET" action="{{ url()->current() }}" class="flex items-center gap-1.5">
-                    @foreach(['q', 'status', 'dari', 'sampai', 'disposisi', 'sifat'] as $k)
+                    @foreach(array_merge(['q'], $filterKeys) as $k)
                         @if(request()->filled($k))
                             <input type="hidden" name="{{ $k }}" value="{{ request($k) }}">
                         @endif
@@ -82,8 +108,21 @@
             </div>
         </div>
 
+        @if($filterChips !== [])
+            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-medium text-slate-500">Filter aktif:</span>
+                @foreach($filterChips as $chip)
+                    <a href="{{ url()->current().'?'.http_build_query(request()->except($chip['key'])) }}"
+                       class="ui-badge ui-badge-info gap-1.5 hover:bg-blue-100" title="Hapus filter {{ $chip['label'] }}">
+                        {{ $chip['label'] }}: {{ $chip['value'] }}
+                        <svg class="size-3" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg>
+                    </a>
+                @endforeach
+            </div>
+        @endif
+
         <form method="GET" x-show="bukaFilter" x-cloak
-              class="rb-form ui-card mt-2.5 grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-2 lg:grid-cols-5 lg:p-4">
+              class="rb-form ui-card mt-2.5 grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:p-4">
             @if(request('q'))
                 <input type="hidden" name="q" value="{{ request('q') }}">
             @endif
@@ -114,13 +153,49 @@
                 </div>
             @endif
 
-            @if($punyaStatus)
+            @if(! empty($filterStatus))
                 <div>
-                    <label for="f-status">Tahap</label>
+                    <label for="f-status">{{ $statusLabel ?? 'Status' }}</label>
                     <select id="f-status" name="status" class="ui-select">
                         <option value="">Semua</option>
-                        @foreach(\App\Models\StatusSurat::orderBy('urutan')->pluck('nama') as $st)
+                        @foreach($filterStatus as $st)
                             <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
+            @if(! empty($filterKategori))
+                <div>
+                    <label for="f-kategori">Kategori Arsip</label>
+                    <select id="f-kategori" name="kategori" class="ui-select">
+                        <option value="">Semua kategori</option>
+                        @foreach($filterKategori as $kat)
+                            <option value="{{ $kat }}" @selected(request('kategori') === $kat)>{{ $kat }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
+            @if(! empty($filterSifatArsip))
+                <div>
+                    <label for="f-sifat-arsip">Sifat Arsip</label>
+                    <select id="f-sifat-arsip" name="sifat_arsip" class="ui-select">
+                        <option value="">Semua sifat</option>
+                        @foreach($filterSifatArsip as $sa)
+                            <option value="{{ $sa }}" @selected(request('sifat_arsip') === $sa)>{{ $sa }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
+            @if(! empty($filterKlasifikasi))
+                <div>
+                    <label for="f-klasifikasi">Klasifikasi Arsip</label>
+                    <select id="f-klasifikasi" name="klasifikasi_arsip_id" class="ui-select">
+                        <option value="">Semua klasifikasi</option>
+                        @foreach($filterKlasifikasi as $kid => $klabel)
+                            <option value="{{ $kid }}" @selected((string) request('klasifikasi_arsip_id') === (string) $kid)>{{ $klabel }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -271,4 +346,14 @@
 
     <div>{{ $rows->links() }}</div>
 </div>
+
+@if($resource !== 'disposisi')
+    @can('create', $def['model'])
+        <a href="{{ route("panel.$panel.resource.create", $resource) }}" class="rb-fab md:hidden"
+           aria-label="Tambah {{ strtolower($def['title']) }}">
+            <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            <span>Tambah</span>
+        </a>
+    @endcan
+@endif
 @endsection

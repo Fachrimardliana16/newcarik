@@ -59,53 +59,106 @@ class ResourceController extends Controller
 
         $base = clone $query;
         $statCards = [];
+        $ikon = fn (string $slug) => \App\Support\PanelMenu::icon($slug);
 
         if ($resource === 'surat-masuk') {
             $sudahStatus = ['Didisposisi', 'Diproses', 'Selesai'];
 
             $statCards = [
-                ['label' => 'Surat Masuk Bulan Ini', 'value' => (clone $base)
+                ['label' => 'Surat Masuk Bulan Ini', 'hint' => 'Naskah diterima bulan ini', 'icon' => $ikon('surat-masuk'), 'value' => (clone $base)
                     ->whereYear('tanggal_diterima', now()->year)
-                    ->whereMonth('tanggal_diterima', now()->month)->count(), 'tone' => 'slate'],
-                ['label' => 'Sudah Disposisi', 'value' => (clone $base)
+                    ->whereMonth('tanggal_diterima', now()->month)->count(), 'tone' => 'blue'],
+                ['label' => 'Sudah Disposisi', 'hint' => 'Sudah ditindaklanjuti', 'icon' => $ikon('disposisi'), 'value' => (clone $base)
                     ->where(fn ($q) => $q->whereHas('disposisis')->orWhereIn('status', $sudahStatus))
                     ->count(), 'tone' => 'emerald'],
-                ['label' => 'Belum Disposisi', 'value' => (clone $base)
+                ['label' => 'Belum Disposisi', 'hint' => 'Perlu ditindaklanjuti', 'icon' => $ikon('status-surat'), 'value' => (clone $base)
                     ->whereDoesntHave('disposisis')
                     ->whereNotIn('status', $sudahStatus)
                     ->count(), 'tone' => 'amber'],
             ];
         } elseif ($resource === 'surat-keluar') {
             $statCards = [
-                ['label' => 'Surat Keluar Bulan Ini', 'value' => (clone $base)
+                ['label' => 'Surat Keluar Bulan Ini', 'hint' => 'Naskah dibuat bulan ini', 'icon' => $ikon('surat-keluar'), 'value' => (clone $base)
                     ->whereYear('tanggal_surat', now()->year)
-                    ->whereMonth('tanggal_surat', now()->month)->count(), 'tone' => 'slate'],
-                ['label' => 'Menunggu TTD', 'value' => (clone $base)
+                    ->whereMonth('tanggal_surat', now()->month)->count(), 'tone' => 'blue'],
+                ['label' => 'Menunggu TTD', 'hint' => 'Perlu ditandatangani', 'icon' => $ikon('user-delegation'), 'value' => (clone $base)
                     ->where('status', 'Menunggu TTD')->count(), 'tone' => 'amber'],
-                ['label' => 'Selesai', 'value' => (clone $base)
+                ['label' => 'Selesai', 'hint' => 'Sudah ditandatangani', 'icon' => $ikon('template-surat'), 'value' => (clone $base)
                     ->where('status', 'Selesai')->count(), 'tone' => 'emerald'],
             ];
         } elseif ($resource === 'nota-dinas') {
             $statCards = [
-                ['label' => 'Nota Dinas Bulan Ini', 'value' => (clone $base)
+                ['label' => 'Nota Dinas Bulan Ini', 'hint' => 'Nota dibuat bulan ini', 'icon' => $ikon('nota-dinas'), 'value' => (clone $base)
                     ->whereYear('tanggal', now()->year)
-                    ->whereMonth('tanggal', now()->month)->count(), 'tone' => 'slate'],
-                ['label' => 'Draft', 'value' => (clone $base)
+                    ->whereMonth('tanggal', now()->month)->count(), 'tone' => 'blue'],
+                ['label' => 'Draft', 'hint' => 'Belum diajukan', 'icon' => $ikon('kategori-nota-dinas'), 'value' => (clone $base)
                     ->where('status', 'Draft')->count(), 'tone' => 'amber'],
-                ['label' => 'Disetujui', 'value' => (clone $base)
+                ['label' => 'Disetujui', 'hint' => 'Sudah disahkan', 'icon' => $ikon('template-surat'), 'value' => (clone $base)
                     ->where('status', 'Disetujui')->count(), 'tone' => 'emerald'],
             ];
         } elseif ($resource === 'disposisi') {
             $statCards = [
-                ['label' => 'Disposisi Bulan Ini', 'value' => (clone $base)
+                ['label' => 'Disposisi Bulan Ini', 'hint' => 'Instruksi bulan ini', 'icon' => $ikon('disposisi'), 'value' => (clone $base)
                     ->whereYear('created_at', now()->year)
-                    ->whereMonth('created_at', now()->month)->count(), 'tone' => 'slate'],
-                ['label' => 'Belum Selesai', 'value' => (clone $base)
+                    ->whereMonth('created_at', now()->month)->count(), 'tone' => 'blue'],
+                ['label' => 'Belum Selesai', 'hint' => 'Masih berjalan', 'icon' => $ikon('status-surat'), 'value' => (clone $base)
                     ->whereNotIn('status', ['Selesai', 'Dikembalikan'])->count(), 'tone' => 'amber'],
-                ['label' => 'Selesai', 'value' => (clone $base)
+                ['label' => 'Selesai', 'hint' => 'Sudah ditindaklanjuti', 'icon' => $ikon('template-surat'), 'value' => (clone $base)
+                    ->where('status', 'Selesai')->count(), 'tone' => 'emerald'],
+            ];
+        } elseif ($resource === 'notulensi') {
+            $statCards = [
+                ['label' => 'Notulensi Bulan Ini', 'hint' => 'Rapat tercatat bulan ini', 'icon' => $ikon('notulensi'), 'value' => (clone $base)
+                    ->whereYear('tanggal', now()->year)
+                    ->whereMonth('tanggal', now()->month)->count(), 'tone' => 'blue'],
+                ['label' => 'Menunggu Persetujuan', 'hint' => 'Perlu ditinjau pimpinan', 'icon' => $ikon('status-surat'), 'value' => (clone $base)
+                    ->where('status', 'Pending Approval')->count(), 'tone' => 'amber'],
+                ['label' => 'Disetujui / Diteruskan', 'hint' => 'Sudah disahkan', 'icon' => $ikon('disposisi'), 'value' => (clone $base)
+                    ->whereIn('status', ['Approved', 'Forwarded'])->count(), 'tone' => 'emerald'],
+            ];
+        } elseif ($resource === 'arsip-digital') {
+            $statCards = [
+                ['label' => 'Total Arsip Digital', 'hint' => 'Seluruh berkas digital', 'icon' => $ikon('arsip-digital'), 'value' => (clone $base)->count(), 'tone' => 'blue'],
+                ['label' => 'Ditambahkan Bulan Ini', 'hint' => 'Arsip baru bulan ini', 'icon' => $ikon('kalender'), 'value' => (clone $base)
+                    ->whereYear('tanggal_arsip', now()->year)
+                    ->whereMonth('tanggal_arsip', now()->month)->count(), 'tone' => 'slate'],
+                ['label' => 'Status Aktif', 'hint' => 'Masih dalam masa aktif', 'icon' => $ikon('arsip'), 'value' => (clone $base)
+                    ->where('status_arsip', 'Aktif')->count(), 'tone' => 'emerald'],
+            ];
+        } elseif ($resource === 'buku-tamu') {
+            $statCards = [
+                ['label' => 'Tamu Hari Ini', 'hint' => 'Kunjungan hari ini', 'icon' => $ikon('buku-tamu'), 'value' => (clone $base)
+                    ->whereDate('waktu_kunjungan', today())->count(), 'tone' => 'blue'],
+                ['label' => 'Menunggu', 'hint' => 'Belum diverifikasi', 'icon' => $ikon('status-surat'), 'value' => (clone $base)
+                    ->where('status', 'Menunggu')->count(), 'tone' => 'amber'],
+                ['label' => 'Selesai', 'hint' => 'Kunjungan selesai', 'icon' => $ikon('disposisi'), 'value' => (clone $base)
                     ->where('status', 'Selesai')->count(), 'tone' => 'emerald'],
             ];
         }
+
+        // Opsi filter sesuai jenis resource.
+        $tabelFilter = $model->getTable();
+        $filterStatus = [];
+        $statusLabel = 'Status';
+        if (Schema::hasColumn($tabelFilter, 'status_surat_id')) {
+            $filterStatus = \App\Models\StatusSurat::orderBy('urutan')->pluck('nama')->all();
+            $statusLabel = 'Tahap';
+        } elseif ($resource === 'notulensi') {
+            $filterStatus = ['Draft', 'Pending Approval', 'Approved', 'Rejected', 'Forwarded'];
+        } elseif ($resource === 'buku-tamu') {
+            $filterStatus = ['Menunggu', 'Diterima', 'Selesai', 'Ditolak'];
+        } elseif (Schema::hasColumn($tabelFilter, 'status_arsip')) {
+            $filterStatus = ['Aktif', 'Inaktif', 'Usul Musnah', 'Musnah', 'Permanen'];
+        }
+        $filterKategori = $resource === 'arsip-digital'
+            ? ['Surat Masuk', 'Surat Keluar', 'Nota Dinas', 'Laporan', 'Dokumentasi', 'Peraturan', 'Sertifikat', 'Data Digital', 'Lainnya']
+            : [];
+        $filterSifatArsip = in_array($resource, ['arsip-digital', 'arsip'], true)
+            ? ['Biasa', 'Terbatas', 'Rahasia', 'Sangat Rahasia']
+            : [];
+        $filterKlasifikasi = in_array($resource, ['arsip-digital', 'arsip'], true)
+            ? \App\Models\KlasifikasiArsip::orderBy('kode')->get()->mapWithKeys(fn ($k) => [$k->id => $k->kode.' — '.$k->nama])->all()
+            : [];
 
         $relations = collect(array_keys($def['columns']))
             ->filter(fn ($c) => str_contains($c, '.'))
@@ -121,7 +174,7 @@ class ResourceController extends Controller
         if ($search !== '') {
             $kolom = collect($def['columns'])
                 ->filter(fn ($c) => ! is_array($c) || ($c[1] ?? 'text') === 'text')
-                ->keys()->take(3)->all();
+                ->keys()->take(5)->all();
 
             $query->where(function ($q) use ($kolom, $search) {
                 foreach ($kolom as $k) {
@@ -133,8 +186,25 @@ class ResourceController extends Controller
             });
         }
 
-        if (($status = $request->query('status')) && Schema::hasColumn($model->getTable(), 'status_surat_id')) {
-            $query->whereHas('statusSurat', fn ($q) => $q->where('nama', $status));
+        $tabelQuery = $model->getTable();
+        if (($status = $request->query('status')) !== null && $status !== '') {
+            if (Schema::hasColumn($tabelQuery, 'status_surat_id')) {
+                $query->whereHas('statusSurat', fn ($q) => $q->where('nama', $status));
+            } elseif (in_array($resource, ['notulensi', 'buku-tamu'], true) && Schema::hasColumn($tabelQuery, 'status')) {
+                $query->where('status', $status);
+            } elseif (Schema::hasColumn($tabelQuery, 'status_arsip')) {
+                $query->where('status_arsip', $status);
+            }
+        }
+
+        if ($request->filled('kategori') && Schema::hasColumn($tabelQuery, 'kategori')) {
+            $query->where('kategori', $request->query('kategori'));
+        }
+        if ($request->filled('sifat_arsip') && Schema::hasColumn($tabelQuery, 'sifat_arsip')) {
+            $query->where('sifat_arsip', $request->query('sifat_arsip'));
+        }
+        if ($request->filled('klasifikasi_arsip_id') && Schema::hasColumn($tabelQuery, 'klasifikasi_arsip_id')) {
+            $query->where('klasifikasi_arsip_id', $request->input('klasifikasi_arsip_id'));
         }
 
         if ($resource === 'surat-masuk' && in_array($request->query('disposisi'), ['sudah', 'belum'], true)) {
@@ -159,7 +229,7 @@ class ResourceController extends Controller
                 continue;
             }
 
-            $kolomTanggal = collect(['tanggal_surat', 'tanggal', 'waktu_kunjungan', 'start_time', 'created_at'])
+            $kolomTanggal = collect(['tanggal_surat', 'tanggal', 'tanggal_arsip', 'tanggal_cipta', 'waktu_kunjungan', 'start_time', 'created_at'])
                 ->first(fn ($c) => Schema::hasColumn($model->getTable(), $c));
 
             if ($kolomTanggal) {
@@ -180,6 +250,11 @@ class ResourceController extends Controller
             'search' => $search,
             'perPage' => $perPage,
             'statCards' => $statCards,
+            'filterStatus' => $filterStatus,
+            'statusLabel' => $statusLabel,
+            'filterKategori' => $filterKategori,
+            'filterSifatArsip' => $filterSifatArsip,
+            'filterKlasifikasi' => $filterKlasifikasi,
         ]);
     }
 

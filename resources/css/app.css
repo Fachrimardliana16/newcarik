@@ -452,20 +452,54 @@ body {
 
     /* Stat blocks */
     .ui-stat {
+        --stat-color: #334155;
+        --stat-soft: #F1F5F9;
+        position: relative;
         display: flex;
         flex-direction: column;
-        gap: .35rem;
+        gap: .4rem;
         padding: .9rem 1rem;
         border-radius: var(--ui-radius);
         border: 1px solid var(--ui-line);
-        background: var(--ui-surface);
+        background: linear-gradient(180deg, #FFFFFF 0%, #FAFCFF 100%);
         box-shadow: var(--ui-shadow);
         min-width: 0;
+        overflow: hidden;
+        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
     }
-    @media (min-width: 640px) { .ui-stat { padding: 1.15rem 1.25rem; } }
+    @media (min-width: 640px) { .ui-stat { padding: 1.1rem 1.2rem; } }
+    .ui-stat:hover {
+        transform: translateY(-2px);
+        border-color: #D6DFEE;
+        box-shadow: 0 14px 30px -22px rgb(15 23 42 / .45);
+    }
+    .ui-stat[data-tone="blue"] { --stat-color: #1D4ED8; --stat-soft: #EEF4FF; }
+    .ui-stat[data-tone="emerald"] { --stat-color: #047857; --stat-soft: #ECFDF5; }
+    .ui-stat[data-tone="amber"] { --stat-color: #B45309; --stat-soft: #FFFBEB; }
+    .ui-stat[data-tone="slate"] { --stat-color: #334155; --stat-soft: #F1F5F9; }
+    .ui-stat[data-tone="rose"] { --stat-color: #BE123C; --stat-soft: #FFF1F2; }
+    .ui-stat[data-tone="violet"] { --stat-color: #6D28D9; --stat-soft: #F5F3FF; }
+    .ui-stat-icon {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        border-radius: 11px;
+        background: var(--stat-soft);
+        color: var(--stat-color);
+    }
     .ui-stat-label { font-size: .72rem; font-weight: 600; color: var(--ui-muted); line-height: 1.3; }
-    .ui-stat-value { font-size: 1.65rem; font-weight: 800; letter-spacing: -.03em; color: var(--ui-ink); font-variant-numeric: tabular-nums; }
+    .ui-stat-value { margin-top: .15rem; font-size: 1.65rem; font-weight: 800; letter-spacing: -.03em; color: var(--stat-color); font-variant-numeric: tabular-nums; }
+    .ui-stat-hint { font-size: .68rem; font-weight: 500; color: #94A3B8; line-height: 1.35; }
     @media (min-width: 640px) { .ui-stat-value { font-size: 2rem; } }
+    .ui-stat-compact { padding: .8rem .85rem; gap: .3rem; }
+    @media (min-width: 640px) { .ui-stat-compact { padding: .95rem 1rem; } }
+    .ui-stat-compact .ui-stat-icon { width: 30px; height: 30px; border-radius: 9px; }
+    .ui-stat-compact .ui-stat-icon svg { width: 15px; height: 15px; }
+    .ui-stat-compact .ui-stat-label { font-size: .68rem; }
+    .ui-stat-compact .ui-stat-value { font-size: 1.45rem; }
+    @media (min-width: 640px) { .ui-stat-compact .ui-stat-value { font-size: 1.75rem; } }
 
     /* Empty state */
     .ui-empty {
@@ -693,14 +727,49 @@ body {
     100% { transform: translateX(100%); }
 }
 #rb-canvas {
-    animation: rbPageIn .36s cubic-bezier(.22, 1, .36, 1) both;
+    /* Hanya opacity: transform pada ancestor membuat position: fixed (FAB)
+       terikat ke tinggi kanvas sehingga harus scroll ke bawah dulu. */
+    animation: rbPageIn .32s cubic-bezier(.22, 1, .36, 1) both;
 }
 @keyframes rbPageIn {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
     #rb-skeleton,
     #rb-canvas { transition: none !important; animation: none !important; }
     #rb-skeleton .animate-pulse::after { animation: none !important; }
+}
+
+
+/* ==========================================================================
+   Tombol aksi mengambang (FAB) mobile + aksi header
+   ========================================================================== */
+.rb-fab {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+    z-index: 45;
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    height: 3.5rem;
+    padding: 0 1.1rem;
+    border-radius: 1rem;
+    background: #1D4ED8;
+    color: #fff;
+    font-size: .8125rem;
+    font-weight: 700;
+    box-shadow: 0 14px 32px -10px rgb(29 78 216 / .6), 0 2px 6px rgb(15 23 42 / .15);
+    transition: transform .15s ease, background-color .15s ease, box-shadow .15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.rb-fab:hover { background: #1E40AF; }
+.rb-fab:active { transform: scale(.96); }
+@media (min-width: 768px) { .rb-fab { display: none; } }
+@media (max-width: 767px) {
+    .rb-desktop-only { display: none !important; }
+    .rb-action-row:not(:has(a:not(.rb-desktop-only), button:not(.rb-desktop-only), form:not(.rb-desktop-only))) {
+        display: none !important;
+    }
 }

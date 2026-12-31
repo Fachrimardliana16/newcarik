@@ -395,4 +395,104 @@ class AuditMenuPanelTest extends TestCase
             ->assertSee('Isi Surat Uji DOCX')
             ->assertSee('Unduh berkas');
     }
+
+    public function test_widget_dan_filter_notulensi_arsip_digital_buku_tamu(): void
+    {
+        // Notulensi: widget + filter status.
+        Notulensi::create([
+            'tanggal' => now()->toDateString(),
+            'tempat' => 'Aula',
+            'agenda' => 'Rapat Draft Uji',
+            'pimpinan_rapat' => $this->direktur->name,
+            'notulis_id' => $this->staffA->id,
+            'peserta' => [],
+            'isi_notulensi' => 'Isi',
+            'status' => 'Draft',
+        ]);
+        Notulensi::create([
+            'tanggal' => now()->toDateString(),
+            'tempat' => 'Aula',
+            'agenda' => 'Rapat Disetujui Uji',
+            'pimpinan_rapat' => $this->direktur->name,
+            'notulis_id' => $this->staffA->id,
+            'peserta' => [],
+            'isi_notulensi' => 'Isi',
+            'status' => 'Approved',
+        ]);
+
+        $this->actingAs($this->sekretaris)
+            ->get(route('panel.app.resource.index', 'notulensi'))
+            ->assertOk()
+            ->assertSee('Notulensi Bulan Ini')
+            ->assertSee('Menunggu Persetujuan')
+            ->assertSee('Disetujui / Diteruskan')
+            ->assertSee('rb-fab', false);
+
+        $this->actingAs($this->sekretaris)
+            ->get(route('panel.app.resource.index', ['notulensi', 'status' => 'Draft']))
+            ->assertOk()
+            ->assertSee('Rapat Draft Uji')
+            ->assertDontSee('Rapat Disetujui Uji')
+            ->assertSee('Filter aktif');
+
+        // Arsip Digital: widget + filter kategori/sifat/status + klasifikasi.
+        $path = \App\Services\FileEncryptionService::encryptAndStore($this->buatPdf('arsip.pdf'), 'uji');
+        \App\Models\ArsipDigital::create([
+            'nomor_arsip' => 'AD/001', 'judul' => 'Laporan Keuangan Uji', 'kategori' => 'Laporan',
+            'klasifikasi_arsip_id' => $this->klasifikasiUji->id, 'tanggal_arsip' => now()->toDateString(),
+            'tingkat_perkembangan' => 'Asli', 'sifat_arsip' => 'Terbatas', 'status_arsip' => 'Aktif',
+            'file_path' => $path, 'uploaded_by' => $this->sekretaris->id,
+        ]);
+        \App\Models\ArsipDigital::create([
+            'nomor_arsip' => 'AD/002', 'judul' => 'Dokumentasi Uji', 'kategori' => 'Dokumentasi',
+            'klasifikasi_arsip_id' => $this->klasifikasiUji->id, 'tanggal_arsip' => now()->toDateString(),
+            'tingkat_perkembangan' => 'Asli', 'sifat_arsip' => 'Biasa', 'status_arsip' => 'Inaktif',
+            'file_path' => $path, 'uploaded_by' => $this->sekretaris->id,
+        ]);
+
+        $this->actingAs($this->sekretaris)
+            ->get(route('panel.app.resource.index', 'arsip-digital'))
+            ->assertOk()
+            ->assertSee('Total Arsip Digital')
+            ->assertSee('Ditambahkan Bulan Ini')
+            ->assertSee('Status Aktif');
+
+        $this->actingAs($this->sekretaris)
+            ->get(route('panel.app.resource.index', ['arsip-digital', 'kategori' => 'Laporan', 'sifat_arsip' => 'Terbatas', 'status' => 'Aktif', 'klasifikasi_arsip_id' => $this->klasifikasiUji->id]))
+            ->assertOk()
+            ->assertSee('Laporan Keuangan Uji')
+            ->assertDontSee('Dokumentasi Uji')
+            ->assertSee('Kategori: Laporan');
+
+        // Buku Tamu: widget + filter status.
+        BukuTamu::create([
+            'nama_lengkap' => 'Tamu Menunggu Uji', 'instansi_asal' => 'PT A', 'nama_tujuan' => $this->direktur->name,
+            'tujuan_user_id' => $this->direktur->id, 'keperluan' => 'Rapat', 'waktu_kunjungan' => now(), 'status' => 'Menunggu',
+        ]);
+        BukuTamu::create([
+            'nama_lengkap' => 'Tamu Selesai Uji', 'instansi_asal' => 'PT B', 'nama_tujuan' => $this->direktur->name,
+            'tujuan_user_id' => $this->direktur->id, 'keperluan' => 'Rapat', 'waktu_kunjungan' => now(), 'status' => 'Selesai',
+        ]);
+
+        $this->actingAs($this->sekretaris)
+            ->get(route('panel.admin.resource.index', 'buku-tamu'))
+            ->assertOk()
+            ->assertSee('Tamu Hari Ini')
+            ->assertSee('Menunggu')
+            ->assertSee('Selesai')
+            ->assertSee('rb-fab', false);
+
+        $this->actingAs($this->sekretaris)
+            ->get(route('panel.admin.resource.index', ['buku-tamu', 'status' => 'Menunggu']))
+            ->assertOk()
+            ->assertSee('Tamu Menunggu Uji')
+            ->assertDontSee('Tamu Selesai Uji');
+
+        // Tombol tambah desktop disembunyikan di mobile dan tersedia FAB.
+        $this->actingAs($this->sekretaris)
+            ->get(route('panel.app.kalender'))
+            ->assertOk()
+            ->assertSee('rb-desktop-only', false)
+            ->assertSee('rb-fab', false);
+    }
 }

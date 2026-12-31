@@ -9,9 +9,14 @@
         'Surat Keluar Saya' => 'M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5',
     ];
     $toneStat = [
-        'Surat Masuk' => 'bg-slate-100 text-slate-600',
-        'Menunggu ACC' => 'bg-amber-100 text-amber-700',
-        'Surat Keluar Saya' => 'bg-blue-100 text-[#1E40AF]',
+        'Surat Masuk' => 'blue',
+        'Menunggu ACC' => 'amber',
+        'Surat Keluar Saya' => 'emerald',
+    ];
+    $hintStat = [
+        'Surat Masuk' => 'Total naskah yang dapat Anda lihat',
+        'Menunggu ACC' => 'Perlu persetujuan atau tanda tangan Anda',
+        'Surat Keluar Saya' => 'Naskah yang Anda buat',
     ];
     $bolehBuatKeluar = auth()->user()->can('create_surat::keluar');
     $bolehBuatMasuk = auth()->user()->can('create_surat::masuk');
@@ -21,14 +26,17 @@
     {{-- Statistik ringkas --}}
     <section aria-label="Ringkasan" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5">
         @foreach($stats as $s)
-            <div class="ui-stat {{ $loop->first ? 'col-span-2 sm:col-span-1' : '' }}">
-                <div class="flex items-center gap-2">
-                    <span class="grid size-8 shrink-0 place-items-center rounded-lg {{ $toneStat[$s['label']] ?? 'bg-slate-100 text-slate-600' }}">
-                        <svg class="size-[17px]" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $ikonStat[$s['label']] ?? 'M4.5 12h15' }}"/></svg>
+            <div class="ui-stat {{ $loop->first ? 'col-span-2 sm:col-span-1' : '' }}" data-tone="{{ $toneStat[$s['label']] ?? 'slate' }}">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="ui-stat-label truncate">{{ $s['label'] }}</p>
+                        <p class="ui-stat-value">{{ $s['value'] }}</p>
+                    </div>
+                    <span class="ui-stat-icon">
+                        <svg class="size-[18px]" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $ikonStat[$s['label']] ?? 'M4.5 12h15' }}"/></svg>
                     </span>
-                    <p class="ui-stat-label">{{ $s['label'] }}</p>
                 </div>
-                <p class="ui-stat-value">{{ $s['value'] }}</p>
+                <p class="ui-stat-hint">{{ $hintStat[$s['label']] ?? '' }}</p>
             </div>
         @endforeach
     </section>

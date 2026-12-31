@@ -3,7 +3,7 @@
 @section('title', 'Kalender Agenda')
 
 @section('actions')
-    <a href="{{ route('panel.'.$panel.'.resource.create', 'splaner') }}" class="ui-btn ui-btn-primary ui-btn-sm">
+    <a href="{{ route('panel.'.$panel.'.resource.create', 'splaner') }}" class="rb-desktop-only ui-btn ui-btn-primary ui-btn-sm">
         <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
         Tambah Agenda
     </a>
@@ -22,17 +22,35 @@
 
     {{-- ============ Widget ringkasan agenda bulan ============ --}}
     <div class="grid grid-cols-3 gap-2 sm:gap-3">
-        <div class="ui-stat !gap-1 !p-3 sm:!p-4">
-            <p class="truncate text-[11px] font-semibold text-slate-500 sm:text-xs">Agenda bulan ini</p>
-            <p class="text-2xl font-extrabold tabular-nums sm:text-[1.75rem]">{{ $stats['total'] }}</p>
+        <div class="ui-stat ui-stat-compact" data-tone="blue">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="ui-stat-label truncate">Agenda bulan ini</p>
+                    <p class="ui-stat-value">{{ $stats['total'] }}</p>
+                </div>
+                <span class="ui-stat-icon"><svg class="size-[17px]" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="{{ \App\Support\PanelMenu::icon('kalender') }}"/></svg></span>
+            </div>
+            <p class="ui-stat-hint truncate">Total agenda terjadwal</p>
         </div>
-        <div class="ui-stat !gap-1 !p-3 sm:!p-4">
-            <p class="truncate text-[11px] font-semibold text-slate-500 sm:text-xs">Selesai</p>
-            <p class="text-2xl font-extrabold tabular-nums text-emerald-600 sm:text-[1.75rem]">{{ $stats['selesai'] }}</p>
+        <div class="ui-stat ui-stat-compact" data-tone="emerald">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="ui-stat-label truncate">Selesai</p>
+                    <p class="ui-stat-value">{{ $stats['selesai'] }}</p>
+                </div>
+                <span class="ui-stat-icon"><svg class="size-[17px]" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="{{ \App\Support\PanelMenu::icon('template-surat') }}"/></svg></span>
+            </div>
+            <p class="ui-stat-hint truncate">Agenda tuntas</p>
         </div>
-        <div class="ui-stat !gap-1 !p-3 sm:!p-4">
-            <p class="truncate text-[11px] font-semibold text-slate-500 sm:text-xs">Belum selesai</p>
-            <p class="text-2xl font-extrabold tabular-nums text-amber-600 sm:text-[1.75rem]">{{ $stats['belum'] }}</p>
+        <div class="ui-stat ui-stat-compact" data-tone="amber">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="ui-stat-label truncate">Belum selesai</p>
+                    <p class="ui-stat-value">{{ $stats['belum'] }}</p>
+                </div>
+                <span class="ui-stat-icon"><svg class="size-[17px]" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="{{ \App\Support\PanelMenu::icon('status-surat') }}"/></svg></span>
+            </div>
+            <p class="ui-stat-hint truncate">Masih berjalan</p>
         </div>
     </div>
 
@@ -200,4 +218,9 @@
         await salinLink(url);
     }
 </script>
+
+<a href="{{ route('panel.'.$panel.'.resource.create', 'splaner') }}" class="rb-fab md:hidden" aria-label="Tambah agenda">
+    <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
+    <span>Tambah</span>
+</a>
 @endsection

@@ -532,7 +532,7 @@
                 @endif
 
                 @hasSection('actions')
-                    <div class="mb-3 mt-3 flex flex-wrap items-center justify-between gap-2 sm:mb-5 sm:mt-5 sm:gap-3">
+                    <div class="rb-action-row mb-3 mt-3 flex flex-wrap items-center justify-between gap-2 sm:mb-5 sm:mt-5 sm:gap-3">
                         <div class="hidden min-w-0 sm:block">
                             <h1 class="truncate text-xl font-bold tracking-tight text-slate-900">{{ $pageTitle }}</h1>
                             @if($pageSubtitle !== '')
@@ -554,7 +554,7 @@
             </div>
 
             {{-- Isi --}}
-            <main class="w-full min-w-0 max-w-full flex-1 overflow-x-hidden px-4 pb-28 pt-1 sm:px-6 sm:pt-2 lg:pb-8">
+            <main class="w-full min-w-0 max-w-full flex-1 overflow-x-hidden px-4 pb-36 pt-1 sm:px-6 sm:pt-2 lg:pb-8">
                 @if(session('status'))
                     <div class="mb-3 flex items-start gap-2.5 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-[13px] font-medium text-emerald-800">
                         <svg class="mt-0.5 size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
